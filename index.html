@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Swing Gate Dashboard</title>
+  <title>Smart Swing Gate</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -22,25 +22,15 @@
     };
   </script>
   <style>
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-    }
+    body { font-family: 'Inter', system-ui, sans-serif; }
     @keyframes chevronPulse {
       0%, 100% { opacity: 0.2; transform: translateY(0px); }
       50% { opacity: 1; transform: translateY(2px); }
     }
-    @keyframes dashFlow {
-      to { stroke-dashoffset: -24; }
-    }
-    @keyframes dashFlowRev {
-      to { stroke-dashoffset: 24; }
-    }
-    @keyframes spinMotor {
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spinMotorRev {
-      to { transform: rotate(-360deg); }
-    }
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    @keyframes dashFlowRev { to { stroke-dashoffset: 24; } }
+    @keyframes spinMotor { to { transform: rotate(360deg); } }
+    @keyframes spinMotorRev { to { transform: rotate(-360deg); } }
     @keyframes beaconBlink {
       0%, 100% { opacity: 0.35; transform: scale(0.9); }
       50% { opacity: 1; transform: scale(1.25); }
@@ -81,7 +71,7 @@
 <body class="min-h-screen bg-gray-100 dark:bg-[#0E0E0E] text-gray-900 dark:text-white transition-colors duration-200">
   <div class="min-h-screen p-4 pb-10 max-w-md mx-auto relative flex flex-col">
 
-    <!-- HEADER -->
+    <!-- HEADER (Heading only: Smart Swing Gate) -->
     <header class="flex justify-between items-center mb-6">
       <div class="flex items-center gap-3">
         <div class="bg-[#1E3A8A] p-2.5 rounded-xl shadow-md shadow-blue-900/20">
@@ -90,10 +80,7 @@
               d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-xl font-semibold leading-tight">Smart Swing Gate</h1>
-          <p id="header-subtitle" class="text-xs text-gray-500 dark:text-gray-400">XIAO_GATE_01 · EMQX WSS</p>
-        </div>
+        <h1 class="text-xl font-semibold leading-tight">Smart Swing Gate</h1>
       </div>
       <div class="flex gap-2">
         <button id="theme-toggle-btn" type="button" aria-label="Toggle theme"
@@ -136,57 +123,46 @@
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            <span id="open-time-label">OPEN TIME: 25s</span>
+            <span id="open-time-label">OPEN TIME: 19s</span>
           </span>
           <span id="angle-progress-label" class="font-mono">0° / 90° (0%)</span>
         </div>
 
-        <!-- SVG Mechanical Gate Diagram -->
         <div class="w-full flex justify-center my-1">
           <svg id="gate-svg" class="w-full h-auto select-none" viewBox="20 8 280 148" fill="none">
             <rect x="44" y="34" width="232" height="114" rx="10" class="fill-gray-200/40 dark:fill-white/[0.03]" />
-
             <line id="safety-beam-line" x1="58" y1="34" x2="262" y2="34" stroke="currentColor" class="text-gray-300 dark:text-gray-600" stroke-width="1.5" stroke-dasharray="4 4" />
             <line id="center-flow-line" x1="160" y1="34" x2="160" y2="146" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1.5" stroke-dasharray="4 4" />
-
             <path d="M 160 34 A 102 102 0 0 1 58 136" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1" stroke-dasharray="3 3" />
             <path d="M 160 34 A 102 102 0 0 0 262 136" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1" stroke-dasharray="3 3" />
-
             <path id="left-sweep-fill" d="" fill="rgba(34, 197, 94, 0.16)" />
             <path id="right-sweep-fill" d="" fill="rgba(34, 197, 94, 0.16)" />
             <path id="left-sweep-arc" d="" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />
             <path id="right-sweep-arc" d="" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />
-
             <g id="chevrons-group" opacity="0.15">
               <path id="chevron-1" d="M 152 62 L 160 70 L 168 62" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
               <path id="chevron-2" d="M 152 84 L 160 92 L 168 84" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
               <path id="chevron-3" d="M 152 106 L 160 114 L 168 106" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
             </g>
-
             <line id="left-piston-rod" x1="38" y1="34" x2="107" y2="34" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
             <line id="left-piston-cyl" x1="38" y1="34" x2="76" y2="34" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
-
             <line id="right-piston-rod" x1="282" y1="34" x2="213" y2="34" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
             <line id="right-piston-cyl" x1="282" y1="34" x2="244" y2="34" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
-
             <g id="left-leaf-group" transform="rotate(0 58 34)">
               <rect x="54" y="29" width="106" height="10" rx="5" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5" />
               <line x1="66" y1="34" x2="148" y2="34" stroke="#EFF6FF" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
               <circle cx="154" cy="34" r="2.5" fill="#22C55E" />
             </g>
-
             <g id="right-leaf-group" transform="rotate(0 262 34)">
               <rect x="160" y="29" width="106" height="10" rx="5" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5" />
               <line x1="172" y1="34" x2="254" y2="34" stroke="#EFF6FF" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
               <circle cx="166" cy="34" r="2.5" fill="#22C55E" />
             </g>
-
             <circle id="left-motor-ring" cx="58" cy="34" r="7" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.25" style="transform-origin: 58px 34px;" />
             <rect x="34" y="14" width="24" height="24" rx="5" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5" />
             <rect x="40" y="20" width="12" height="12" rx="2" fill="#94A3B8" />
             <circle id="left-beacon" cx="46" cy="26" r="3.5" fill="#3B82F6" style="transform-origin: 46px 26px;" />
             <circle cx="58" cy="34" r="3" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1" />
-
             <circle id="right-motor-ring" cx="262" cy="34" r="7" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.25" style="transform-origin: 262px 34px;" />
             <rect x="262" y="14" width="24" height="24" rx="5" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5" />
             <rect x="268" y="20" width="12" height="12" rx="2" fill="#94A3B8" />
@@ -196,61 +172,22 @@
         </div>
 
         <!-- Travel Progress -->
-        <div class="mt-2 mb-3">
+        <div class="mt-2">
           <div class="h-1.5 w-full bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden mb-2 relative">
             <div id="progress-bar" class="h-full bg-green-500 rounded-full transition-[width] duration-75 relative overflow-hidden" style="width: 0%">
               <div id="progress-shimmer" class="hidden absolute inset-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent shimmer-bar"></div>
             </div>
           </div>
           <div class="flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 font-mono">
-            <span id="elapsed-text">Elapsed 0.0s / 25.0s</span>
+            <span id="elapsed-text">Elapsed 0.0s / 19.0s</span>
             <span id="progress-text">0% Open</span>
           </div>
         </div>
-
-        <!-- Remaining / Path Status -->
-        <div class="flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-3">
-          <span id="limit-switch-text"></span>
-          <span id="path-badge" class="px-2.5 py-1 rounded-full font-bold bg-green-100 text-green-800 dark:bg-emerald-100 dark:text-emerald-900">
-            PATH CLEAR
-          </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- DOG SAFETY SWITCH -->
-    <section id="dog-safety-card" class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-5 shadow-sm transition-colors">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div id="dog-safety-icon-wrap" class="p-2.5 rounded-xl bg-gray-100 dark:bg-[#1C1C1E] text-gray-500 dark:text-gray-400 transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-semibold">Dog Safety Lock</h3>
-              <span id="dog-safety-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                OFF
-              </span>
-            </div>
-            <p id="dog-safety-desc" class="text-xs text-gray-500 dark:text-gray-400">
-              Turn on to disable RF remote (D3/D6) while dog is outside
-            </p>
-          </div>
-        </div>
-
-        <button id="dog-safety-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Dog Safety Lock"
-          class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 dark:bg-gray-700 transition-colors duration-200 focus:outline-none">
-          <span id="dog-safety-knob"
-            class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0">
-          </span>
-        </button>
       </div>
     </section>
 
     <!-- CONTROLS -->
-    <section class="mb-6">
+    <section class="mb-5">
       <div class="flex justify-between items-end mb-3">
         <h3 class="text-lg font-medium">Gate Control</h3>
         <span class="text-xs text-gray-500 dark:text-gray-400">STOP has immediate priority</span>
@@ -285,6 +222,37 @@
       </button>
     </section>
 
+    <!-- DOG SAFETY SWITCH (Below STOP IMMEDIATELY) -->
+    <section id="dog-safety-card" class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-5 shadow-sm transition-colors">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="dog-safety-icon-wrap" class="p-2.5 rounded-xl bg-gray-100 dark:bg-[#1C1C1E] text-gray-500 dark:text-gray-400 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-semibold">Dog Safety Lock</h3>
+              <span id="dog-safety-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                OFF
+              </span>
+            </div>
+            <p id="dog-safety-desc" class="text-xs text-gray-500 dark:text-gray-400">
+              Turn on to disable RF remote while dog is outside
+            </p>
+          </div>
+        </div>
+
+        <button id="dog-safety-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Dog Safety Lock"
+          class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 dark:bg-gray-700 transition-colors duration-200 focus:outline-none">
+          <span id="dog-safety-knob"
+            class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0">
+          </span>
+        </button>
+      </div>
+    </section>
+
     <!-- CONNECTION INFO -->
     <section class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-sm">
       <div class="flex justify-between items-center mb-4">
@@ -311,7 +279,7 @@
         </div>
 
         <div class="bg-gray-50 dark:bg-[#1A1A1A] p-3 rounded-lg border border-gray-200 dark:border-gray-800">
-          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">ESP32 Controller</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Gate Controller</p>
           <div class="flex items-center gap-2 mb-1">
             <div id="esp-dot" class="w-2 h-2 rounded-full bg-red-500"></div>
             <span id="esp-status" class="text-sm font-medium">Offline</span>
@@ -321,8 +289,25 @@
       </div>
     </section>
 
+    <!-- FIRST-TIME PASSWORD MODAL -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+        <h3 class="text-lg font-semibold mb-1">Dashboard Access</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your gate password once to unlock controls.</p>
+        <form id="auth-form" class="space-y-3">
+          <input id="auth-password-input" type="password" required placeholder="Enter password"
+            class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p id="auth-error" class="hidden text-xs text-red-500">Incorrect password. Try again.</p>
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
+            Unlock &amp; Connect
+          </button>
+        </form>
+      </div>
+    </div>
+
     <!-- OPEN CONFIRMATION MODAL -->
-    <div id="confirm-open-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="confirm-open-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <div class="flex items-start justify-between mb-3">
           <div class="flex items-center gap-3">
@@ -340,11 +325,9 @@
             </svg>
           </button>
         </div>
-
         <p id="confirm-open-desc" class="text-sm text-gray-600 dark:text-gray-300 mb-5">
           Are you sure you want to open the swing gate? Make sure the driveway path is clear.
         </p>
-
         <div class="flex gap-3">
           <button id="cancel-open-btn" type="button"
             class="flex-1 py-2.5 rounded-xl text-sm font-medium border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-[#1C1C1E] transition-colors">
@@ -358,77 +341,33 @@
       </div>
     </div>
 
-    <!-- SETTINGS MODAL -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- SETTINGS MODAL (Time only) -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-lg font-semibold">Gate &amp; MQTT Settings</h3>
+          <h3 class="text-lg font-semibold">Gate Settings</h3>
           <button id="close-settings-btn" type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
-
-        <form id="settings-form" class="space-y-3">
-          <div>
-            <label for="input-wss-url" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-              EMQX WSS URL
-            </label>
-            <input id="input-wss-url" type="text"
-              class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="input-mqtt-user" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                Username
-              </label>
-              <input id="input-mqtt-user" type="text"
-                class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label for="input-mqtt-pass" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                Password
-              </label>
-              <input id="input-mqtt-pass" type="password"
-                class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="input-cmd-topic" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                Command Topic
-              </label>
-              <input id="input-cmd-topic" type="text"
-                class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label for="input-status-topic" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-                Status Topic
-              </label>
-              <input id="input-status-topic" type="text"
-                class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
+        <form id="settings-form" class="space-y-4">
           <div>
             <label for="input-open-time" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
               Open / Close Travel Time (seconds)
             </label>
-            <input id="input-open-time" type="number" min="2" max="120" value="25"
-              class="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="input-open-time" type="number" min="5" max="120" value="19"
+              class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-
-          <div class="flex gap-2 pt-2">
+          <div class="flex gap-2 pt-1">
             <button type="button" id="cancel-settings-btn"
               class="flex-1 py-2.5 rounded-xl text-sm font-medium border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-[#1C1C1E] transition-colors">
               Cancel
             </button>
             <button type="submit"
               class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors">
-              Save &amp; Reconnect
+              Save
             </button>
           </div>
         </form>
@@ -439,30 +378,24 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'fynex_gate_mqtt_cfg_v1';
-      const defaultCfg = {
+      const BROKER_CFG = {
         wssUrl: 'wss://gf03f86f.aka.ap-southeast-1.emqxsl.com:8084/mqtt',
         username: 'SmartGate',
-        password: '',
+        password: '', // Unlocked via first-time prompt & saved in localStorage
         cmdTopic: 'gate1/cmd',
         statusTopic: 'gate1/status',
-        openTimeSec: 25,
       };
+      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v1';
+      const TIME_STORAGE_KEY = 'fynex_gate_travel_v1';
 
-      function loadCfg() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-          return { ...defaultCfg, ...saved };
-        } catch (_) {
-          return { ...defaultCfg };
-        }
-      }
+      let savedPass = localStorage.getItem(AUTH_STORAGE_KEY) || BROKER_CFG.password;
+      let openTimeSec = parseInt(localStorage.getItem(TIME_STORAGE_KEY) || '19', 10);
+      if (Number.isNaN(openTimeSec) || openTimeSec < 5 || openTimeSec > 120) openTimeSec = 19;
+      let travelOverrideUntil = 0;
 
-      let cfg = loadCfg();
-      let gateState = 'closed'; // 'closed' | 'opening' | 'open' | 'closing' | 'stopped'
+      let gateState = 'closed';
       let angle = 0;
       let progress = 0;
-      let openTimeSec = cfg.openTimeSec;
       let isDark = true;
       let dogSafety = false;
       let isOnline = false;
@@ -471,14 +404,8 @@
       let lastTimestamp = null;
       let mqttClient = null;
 
-      const HINGE_LX = 58;
-      const HINGE_RX = 262;
-      const HINGE_Y = 34;
-      const LEAF_LEN = 102;
-      const ACT_ANCHOR_LX = 38;
-      const ACT_ANCHOR_RX = 282;
-      const ACT_ANCHOR_Y = 34;
-      const ACT_ATTACH_DIST = 48;
+      const HINGE_LX = 58, HINGE_RX = 262, HINGE_Y = 34, LEAF_LEN = 102;
+      const ACT_ANCHOR_LX = 38, ACT_ANCHOR_RX = 282, ACT_ANCHOR_Y = 34, ACT_ATTACH_DIST = 48;
 
       const els = {
         html: document.documentElement,
@@ -489,12 +416,11 @@
         closeSettingsBtn: document.getElementById('close-settings-btn'),
         cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
         settingsForm: document.getElementById('settings-form'),
-        inputWssUrl: document.getElementById('input-wss-url'),
-        inputMqttUser: document.getElementById('input-mqtt-user'),
-        inputMqttPass: document.getElementById('input-mqtt-pass'),
-        inputCmdTopic: document.getElementById('input-cmd-topic'),
-        inputStatusTopic: document.getElementById('input-status-topic'),
         inputOpenTime: document.getElementById('input-open-time'),
+        authModal: document.getElementById('auth-modal'),
+        authForm: document.getElementById('auth-form'),
+        authPasswordInput: document.getElementById('auth-password-input'),
+        authError: document.getElementById('auth-error'),
         confirmOpenModal: document.getElementById('confirm-open-modal'),
         confirmOpenBtn: document.getElementById('confirm-open-btn'),
         cancelOpenBtn: document.getElementById('cancel-open-btn'),
@@ -537,8 +463,6 @@
         rightMotorRing: document.getElementById('right-motor-ring'),
         leftBeacon: document.getElementById('left-beacon'),
         rightBeacon: document.getElementById('right-beacon'),
-        limitSwitchText: document.getElementById('limit-switch-text'),
-        pathBadge: document.getElementById('path-badge'),
         btnOpen: document.getElementById('btn-open'),
         btnOpenLabel: document.getElementById('btn-open-label'),
         btnClose: document.getElementById('btn-close'),
@@ -569,55 +493,38 @@
 
       function updateGateGeometry() {
         const rad = (angle * Math.PI) / 180;
-        const cosA = Math.cos(rad);
-        const sinA = Math.sin(rad);
-
+        const cosA = Math.cos(rad), sinA = Math.sin(rad);
         els.leftLeafGroup.setAttribute('transform', `rotate(${angle.toFixed(2)} ${HINGE_LX} ${HINGE_Y})`);
         els.rightLeafGroup.setAttribute('transform', `rotate(${(-angle).toFixed(2)} ${HINGE_RX} ${HINGE_Y})`);
 
-        const attLX = HINGE_LX + ACT_ATTACH_DIST * cosA;
-        const attLY = HINGE_Y + ACT_ATTACH_DIST * sinA;
-        const cylLX = ACT_ANCHOR_LX + (attLX - ACT_ANCHOR_LX) * 0.56;
-        const cylLY = ACT_ANCHOR_Y + (attLY - ACT_ANCHOR_Y) * 0.56;
-
+        const attLX = HINGE_LX + ACT_ATTACH_DIST * cosA, attLY = HINGE_Y + ACT_ATTACH_DIST * sinA;
         els.leftPistonRod.setAttribute('x2', attLX.toFixed(1));
         els.leftPistonRod.setAttribute('y2', attLY.toFixed(1));
-        els.leftPistonCyl.setAttribute('x2', cylLX.toFixed(1));
-        els.leftPistonCyl.setAttribute('y2', cylLY.toFixed(1));
+        els.leftPistonCyl.setAttribute('x2', (ACT_ANCHOR_LX + (attLX - ACT_ANCHOR_LX) * 0.56).toFixed(1));
+        els.leftPistonCyl.setAttribute('y2', (ACT_ANCHOR_Y + (attLY - ACT_ANCHOR_Y) * 0.56).toFixed(1));
 
-        const attRX = HINGE_RX - ACT_ATTACH_DIST * cosA;
-        const attRY = HINGE_Y + ACT_ATTACH_DIST * sinA;
-        const cylRX = ACT_ANCHOR_RX + (attRX - ACT_ANCHOR_RX) * 0.56;
-        const cylRY = ACT_ANCHOR_Y + (attRY - ACT_ANCHOR_Y) * 0.56;
-
+        const attRX = HINGE_RX - ACT_ATTACH_DIST * cosA, attRY = HINGE_Y + ACT_ATTACH_DIST * sinA;
         els.rightPistonRod.setAttribute('x2', attRX.toFixed(1));
         els.rightPistonRod.setAttribute('y2', attRY.toFixed(1));
-        els.rightPistonCyl.setAttribute('x2', cylRX.toFixed(1));
-        els.rightPistonCyl.setAttribute('y2', cylRY.toFixed(1));
+        els.rightPistonCyl.setAttribute('x2', (ACT_ANCHOR_RX + (attRX - ACT_ANCHOR_RX) * 0.56).toFixed(1));
+        els.rightPistonCyl.setAttribute('y2', (ACT_ANCHOR_Y + (attRY - ACT_ANCHOR_Y) * 0.56).toFixed(1));
 
         if (angle > 0.5) {
-          const tipLX = HINGE_LX + LEAF_LEN * cosA;
-          const tipLY = HINGE_Y + LEAF_LEN * sinA;
-          const tipRX = HINGE_RX - LEAF_LEN * cosA;
-          const tipRY = HINGE_Y + LEAF_LEN * sinA;
-          const startLX = HINGE_LX + LEAF_LEN;
-          const startRX = HINGE_RX - LEAF_LEN;
-
+          const tipLX = HINGE_LX + LEAF_LEN * cosA, tipLY = HINGE_Y + LEAF_LEN * sinA;
+          const tipRX = HINGE_RX - LEAF_LEN * cosA, tipRY = HINGE_Y + LEAF_LEN * sinA;
+          const startLX = HINGE_LX + LEAF_LEN, startRX = HINGE_RX - LEAF_LEN;
           els.leftSweepFill.setAttribute('d', `M ${HINGE_LX} ${HINGE_Y} L ${startLX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 1 ${tipLX.toFixed(1)} ${tipLY.toFixed(1)} Z`);
           els.rightSweepFill.setAttribute('d', `M ${HINGE_RX} ${HINGE_Y} L ${startRX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 0 ${tipRX.toFixed(1)} ${tipRY.toFixed(1)} Z`);
           els.leftSweepArc.setAttribute('d', `M ${startLX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 1 ${tipLX.toFixed(1)} ${tipLY.toFixed(1)}`);
           els.rightSweepArc.setAttribute('d', `M ${startRX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 0 ${tipRX.toFixed(1)} ${tipRY.toFixed(1)}`);
         } else {
-          els.leftSweepFill.setAttribute('d', '');
-          els.rightSweepFill.setAttribute('d', '');
-          els.leftSweepArc.setAttribute('d', '');
-          els.rightSweepArc.setAttribute('d', '');
+          els.leftSweepFill.setAttribute('d', ''); els.rightSweepFill.setAttribute('d', '');
+          els.leftSweepArc.setAttribute('d', ''); els.rightSweepArc.setAttribute('d', '');
         }
       }
 
       function updateChevrons() {
-        const isOpening = gateState === 'opening';
-        const isClosing = gateState === 'closing';
+        const isOpening = gateState === 'opening', isClosing = gateState === 'closing';
         if (isOpening) {
           els.chevronsGroup.setAttribute('opacity', '1');
           els.chevron1.setAttribute('d', 'M 152 62 L 160 70 L 168 62');
@@ -636,78 +543,55 @@
           els.chevron3.setAttribute('class', 'chevron-rev-3');
         } else {
           els.chevronsGroup.setAttribute('opacity', '0.12');
-          els.chevron1.setAttribute('class', '');
-          els.chevron2.setAttribute('class', '');
-          els.chevron3.setAttribute('class', '');
+          els.chevron1.setAttribute('class', ''); els.chevron2.setAttribute('class', ''); els.chevron3.setAttribute('class', '');
         }
 
         if (isOpening || isClosing) {
-          els.leftMotorRing.setAttribute('opacity', '0.9');
-          els.rightMotorRing.setAttribute('opacity', '0.9');
+          els.leftMotorRing.setAttribute('opacity', '0.9'); els.rightMotorRing.setAttribute('opacity', '0.9');
           els.leftMotorRing.setAttribute('class', isOpening ? 'motor-spin' : 'motor-spin-rev');
           els.rightMotorRing.setAttribute('class', isOpening ? 'motor-spin-rev' : 'motor-spin');
           els.centerFlowLine.setAttribute('class', isOpening ? 'text-green-500/60 dash-flow' : 'text-amber-500/60 dash-flow-rev');
-          els.safetyBeamLine.setAttribute('stroke', '#F59E0B');
-          els.safetyBeamLine.setAttribute('class', 'beam-active');
-          els.leftBeacon.setAttribute('fill', '#F59E0B');
-          els.rightBeacon.setAttribute('fill', '#F59E0B');
-          els.leftBeacon.setAttribute('class', 'beacon-active');
-          els.rightBeacon.setAttribute('class', 'beacon-active');
+          els.safetyBeamLine.setAttribute('stroke', '#F59E0B'); els.safetyBeamLine.setAttribute('class', 'beam-active');
+          els.leftBeacon.setAttribute('fill', '#F59E0B'); els.rightBeacon.setAttribute('fill', '#F59E0B');
+          els.leftBeacon.setAttribute('class', 'beacon-active'); els.rightBeacon.setAttribute('class', 'beacon-active');
           els.progressShimmer.classList.remove('hidden');
         } else {
-          els.leftMotorRing.setAttribute('opacity', '0.2');
-          els.rightMotorRing.setAttribute('opacity', '0.2');
-          els.leftMotorRing.setAttribute('class', '');
-          els.rightMotorRing.setAttribute('class', '');
+          els.leftMotorRing.setAttribute('opacity', '0.2'); els.rightMotorRing.setAttribute('opacity', '0.2');
+          els.leftMotorRing.setAttribute('class', ''); els.rightMotorRing.setAttribute('class', '');
           els.centerFlowLine.setAttribute('class', 'text-gray-300 dark:text-gray-700');
-          els.safetyBeamLine.setAttribute('stroke', 'currentColor');
-          els.safetyBeamLine.setAttribute('class', 'text-gray-300 dark:text-gray-600');
+          els.safetyBeamLine.setAttribute('stroke', 'currentColor'); els.safetyBeamLine.setAttribute('class', 'text-gray-300 dark:text-gray-600');
           const beaconColor = gateState === 'open' ? '#22C55E' : gateState === 'stopped' ? '#F97316' : '#3B82F6';
-          els.leftBeacon.setAttribute('fill', beaconColor);
-          els.rightBeacon.setAttribute('fill', beaconColor);
-          els.leftBeacon.setAttribute('class', '');
-          els.rightBeacon.setAttribute('class', '');
+          els.leftBeacon.setAttribute('fill', beaconColor); els.rightBeacon.setAttribute('fill', beaconColor);
+          els.leftBeacon.setAttribute('class', ''); els.rightBeacon.setAttribute('class', '');
           els.progressShimmer.classList.add('hidden');
         }
       }
 
       function render() {
-        const isClosed = gateState === 'closed';
-        const isMoving = gateState === 'opening' || gateState === 'closing';
-        const isOpen = gateState === 'open';
-        const roundedAngle = Math.round(angle);
-        const roundedProgress = Math.round(progress);
+        const isClosed = gateState === 'closed', isMoving = gateState === 'opening' || gateState === 'closing', isOpen = gateState === 'open';
+        const roundedAngle = Math.round(angle), roundedProgress = Math.round(progress);
         const elapsedSec = (progress / 100) * openTimeSec;
-        const remainingSec = isMoving
-          ? gateState === 'opening'
-            ? Math.max(0, openTimeSec - elapsedSec)
-            : Math.max(0, elapsedSec)
-          : 0;
 
         els.themeIcon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
         els.gateStateText.textContent = gateState.toUpperCase();
+        els.statusDot.className = isMoving ? 'w-3 h-3 rounded-full bg-amber-500 animate-pulse'
+          : isOpen ? 'w-3 h-3 rounded-full bg-green-500'
+          : gateState === 'stopped' ? 'w-3 h-3 rounded-full bg-orange-500'
+          : 'w-3 h-3 rounded-full bg-blue-500';
 
-        if (isMoving) els.statusDot.className = 'w-3 h-3 rounded-full bg-amber-500 animate-pulse';
-        else if (isOpen) els.statusDot.className = 'w-3 h-3 rounded-full bg-green-500';
-        else if (gateState === 'stopped') els.statusDot.className = 'w-3 h-3 rounded-full bg-orange-500';
-        else els.statusDot.className = 'w-3 h-3 rounded-full bg-blue-500';
-
-        if (gateState === 'opening' || gateState === 'closing') {
+        if (isMoving) {
           els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
           els.securityIcon.innerHTML = SYNC_SVG;
           els.securityText.textContent = gateState === 'opening' ? 'SWINGING OPEN' : 'SWINGING CLOSE';
         } else if (isClosed) {
           els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
-          els.securityIcon.innerHTML = LOCK_SVG;
-          els.securityText.textContent = 'SECURED';
+          els.securityIcon.innerHTML = LOCK_SVG; els.securityText.textContent = 'SECURED';
         } else if (gateState === 'stopped') {
           els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800';
-          els.securityIcon.innerHTML = UNLOCK_SVG;
-          els.securityText.textContent = 'HALTED';
+          els.securityIcon.innerHTML = UNLOCK_SVG; els.securityText.textContent = 'HALTED';
         } else {
           els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
-          els.securityIcon.innerHTML = UNLOCK_SVG;
-          els.securityText.textContent = 'UNLOCKED';
+          els.securityIcon.innerHTML = UNLOCK_SVG; els.securityText.textContent = 'UNLOCKED';
         }
 
         updateGateGeometry();
@@ -719,46 +603,28 @@
         els.progressText.textContent = `${roundedProgress}% Open`;
         els.progressBar.style.width = `${roundedProgress}%`;
 
-        if (gateState === 'opening' || gateState === 'closing') {
-          els.limitSwitchText.textContent = `${gateState === 'opening' ? 'Opening' : 'Closing'} · ${remainingSec.toFixed(1)}s remaining`;
-          els.pathBadge.textContent = 'PATH CLEAR';
-          els.pathBadge.className = 'px-2.5 py-1 rounded-full font-bold bg-green-100 text-green-800 dark:bg-emerald-100 dark:text-emerald-900';
-        } else if (isClosed) {
-          els.limitSwitchText.textContent = '';
-          els.pathBadge.textContent = 'PATH CLEAR';
-          els.pathBadge.className = 'px-2.5 py-1 rounded-full font-bold bg-green-100 text-green-800 dark:bg-emerald-100 dark:text-emerald-900';
-        } else if (gateState === 'stopped') {
-          els.limitSwitchText.textContent = 'Mid-travel halt';
-          els.pathBadge.textContent = 'OCCUPIED';
-          els.pathBadge.className = 'px-2.5 py-1 rounded-full font-bold bg-orange-100 text-orange-800';
-        } else {
-          els.limitSwitchText.textContent = '';
-          els.pathBadge.textContent = 'OCCUPIED';
-          els.pathBadge.className = 'px-2.5 py-1 rounded-full font-bold bg-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-300';
-        }
-
         els.dogSafetyToggle.setAttribute('aria-checked', String(dogSafety));
         if (dogSafety) {
           els.dogSafetyCard.className = 'bg-amber-50 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/70 rounded-2xl p-4 mb-5 shadow-sm transition-colors';
           els.dogSafetyIconWrap.className = 'p-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 transition-colors';
           els.dogSafetyPill.textContent = 'ACTIVE';
           els.dogSafetyPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200';
-          els.dogSafetyDesc.textContent = 'RF remote (D3/D6) disabled · Manual button & dashboard active';
+          els.dogSafetyDesc.textContent = 'RF remote disabled while dog is outside';
           els.dogSafetyToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-amber-500 transition-colors duration-200 focus:outline-none';
           els.dogSafetyKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-5';
-          els.btnOpenLabel.textContent = 'OPEN (DOG LOCK)';
+          els.btnOpenLabel.textContent = 'LOCKED (DOG)';
         } else {
           els.dogSafetyCard.className = 'bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-5 shadow-sm transition-colors';
           els.dogSafetyIconWrap.className = 'p-2.5 rounded-xl bg-gray-100 dark:bg-[#1C1C1E] text-gray-500 dark:text-gray-400 transition-colors';
           els.dogSafetyPill.textContent = 'OFF';
           els.dogSafetyPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
-          els.dogSafetyDesc.textContent = 'Turn on to disable RF remote (D3/D6) while dog is outside';
+          els.dogSafetyDesc.textContent = 'Turn on to disable RF remote while dog is outside';
           els.dogSafetyToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 dark:bg-gray-700 transition-colors duration-200 focus:outline-none';
           els.dogSafetyKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0';
           els.btnOpenLabel.textContent = 'OPEN';
         }
 
-        els.btnOpen.disabled = !isOnline || isOpen || isMoving;
+        els.btnOpen.disabled = !isOnline || dogSafety || isOpen || isMoving;
         els.btnClose.disabled = !isOnline || isClosed || isMoving;
         els.btnStop.disabled = !isOnline || !isMoving;
         els.btnStop.classList.toggle('stop-pulse', isOnline && isMoving);
@@ -773,7 +639,7 @@
           els.wifiQualityText.textContent = `${q.label} · ${q.pct}%`;
           els.espDot.className = 'w-2 h-2 rounded-full bg-green-500';
           els.espStatus.textContent = 'Online';
-          els.espSub.textContent = isMoving ? 'Active' : 'MQTT Sync';
+          els.espSub.textContent = isMoving ? 'Active' : 'Live Sync';
         } else {
           els.connDot.className = 'w-2 h-2 rounded-full bg-red-500';
           els.connBadgeText.textContent = 'OFFLINE';
@@ -788,10 +654,7 @@
       }
 
       function stopAnimation() {
-        if (animFrameId !== null) {
-          cancelAnimationFrame(animFrameId);
-          animFrameId = null;
-        }
+        if (animFrameId !== null) { cancelAnimationFrame(animFrameId); animFrameId = null; }
         lastTimestamp = null;
       }
 
@@ -809,10 +672,7 @@
           angle = Math.max(0, angle - degPerSec * dtSec);
           progress = (angle / 90) * 100;
           if (angle <= 0) { angle = 0; progress = 0; gateState = 'closed'; stopAnimation(); render(); return; }
-        } else {
-          stopAnimation();
-          return;
-        }
+        } else { stopAnimation(); return; }
         render();
         animFrameId = requestAnimationFrame(stepAnimation);
       }
@@ -820,105 +680,99 @@
       function startLocalMotion(targetState) {
         stopAnimation();
         gateState = targetState;
-        if (targetState === 'opening' || targetState === 'closing') {
-          animFrameId = requestAnimationFrame(stepAnimation);
-        } else if (targetState === 'open') {
-          angle = 90; progress = 100;
-        } else if (targetState === 'closed') {
-          angle = 0; progress = 0;
-        }
+        if (targetState === 'opening' || targetState === 'closing') animFrameId = requestAnimationFrame(stepAnimation);
+        else if (targetState === 'open') { angle = 90; progress = 100; }
+        else if (targetState === 'closed') { angle = 0; progress = 0; }
         render();
       }
 
       function publishCmd(payload) {
-        if (mqttClient && mqttClient.connected) {
-          mqttClient.publish(cfg.cmdTopic, payload, { qos: 1 });
-        }
-      }
-
-      function sendCommand(cmd) {
-        if (!isOnline) return;
-        if (cmd === 'open') publishCmd('open');
-        else if (cmd === 'close') publishCmd('close');
-        else if (cmd === 'stop') publishCmd('stop');
+        if (mqttClient && mqttClient.connected) mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
       }
 
       function connectMqtt() {
-        if (mqttClient) {
-          mqttClient.end(true);
-          mqttClient = null;
-        }
-        const clientId = 'web-gate-' + Math.random().toString(16).slice(2, 10);
-        const opts = {
-          clientId,
+        if (!savedPass) return;
+        if (mqttClient) { mqttClient.end(true); mqttClient = null; }
+
+        mqttClient = mqtt.connect(BROKER_CFG.wssUrl, {
+          clientId: 'web-gate-' + Math.random().toString(16).slice(2, 10),
+          username: BROKER_CFG.username,
+          password: savedPass,
           reconnectPeriod: 4000,
           clean: true,
-        };
-        if (cfg.username) opts.username = cfg.username;
-        if (cfg.password) opts.password = cfg.password;
-
-        mqttClient = mqtt.connect(cfg.wssUrl, opts);
+        });
 
         mqttClient.on('connect', () => {
           isOnline = true;
-          mqttClient.subscribe(cfg.statusTopic, { qos: 1 });
+          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 1 });
           render();
         });
-
         mqttClient.on('offline', () => { isOnline = false; render(); });
         mqttClient.on('error', () => { isOnline = false; render(); });
 
         mqttClient.on('message', (topic, message) => {
-          if (topic !== cfg.statusTopic) return;
+          if (topic !== BROKER_CFG.statusTopic) return;
           try {
             const d = JSON.parse(message.toString());
             isOnline = true;
             if (typeof d.dogSafety === 'boolean') dogSafety = d.dogSafety;
-            if (typeof d.travel === 'number' && d.travel >= 2) openTimeSec = d.travel;
             if (typeof d.rssi === 'number') wifiRssi = d.rssi;
 
-            const nextState = (d.state || 'STOPPED').toLowerCase();
-            if (nextState === 'opening') {
-              if (typeof d.travel === 'number' && typeof d.remaining === 'number') {
-                progress = Math.max(0, Math.min(100, ((d.travel - d.remaining) / d.travel) * 100));
-                angle = (progress / 100) * 90;
-              }
-              startLocalMotion('opening');
-            } else if (nextState === 'closing') {
-              if (typeof d.travel === 'number' && typeof d.remaining === 'number') {
-                progress = Math.max(0, Math.min(100, (d.remaining / d.travel) * 100));
-                angle = (progress / 100) * 90;
-              }
-              startLocalMotion('closing');
-            } else if (nextState === 'open') {
-              startLocalMotion('open');
-            } else if (nextState === 'closed') {
-              startLocalMotion('closed');
-            } else {
-              startLocalMotion('stopped');
+            // Keep user-saved travel time from bouncing back to old 19s on retained ticks
+            if (Date.now() > travelOverrideUntil && typeof d.travel === 'number' && d.travel >= 5 && d.travel <= 120) {
+              openTimeSec = d.travel;
+              localStorage.setItem(TIME_STORAGE_KEY, String(openTimeSec));
             }
+
+            if (typeof d.progress === 'number') {
+              progress = Math.max(0, Math.min(100, d.progress));
+              angle = (progress / 100) * 90;
+            }
+            if (d.limOpen === true) { progress = 100; angle = 90; startLocalMotion('open'); return; }
+            if (d.limClose === true) { progress = 0; angle = 0; startLocalMotion('closed'); return; }
+
+            const nextState = (d.state || 'STOPPED').toLowerCase();
+            if (nextState === 'opening') startLocalMotion('opening');
+            else if (nextState === 'closing') startLocalMotion('closing');
+            else if (nextState === 'open') startLocalMotion('open');
+            else if (nextState === 'closed') startLocalMotion('closed');
+            else startLocalMotion('stopped');
           } catch (_) {}
         });
       }
 
-      function openConfirmModal() {
-        if (!isOnline || gateState === 'open' || gateState === 'opening' || gateState === 'closing') return;
-        els.confirmOpenDesc.textContent = dogSafety
-          ? 'Dog Safety Lock is ON (RF remote D3/D6 blocked). Open the gate from the dashboard anyway?'
-          : 'Are you sure you want to open the swing gate? Make sure the driveway path is clear.';
-        els.confirmOpenModal.classList.remove('hidden');
+      // First-time password unlock
+      if (!savedPass) {
+        els.authModal.classList.remove('hidden');
+      } else {
+        connectMqtt();
       }
 
-      function closeConfirmModal() { els.confirmOpenModal.classList.add('hidden'); }
+      els.authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = els.authPasswordInput.value.trim();
+        if (!val) { els.authError.classList.remove('hidden'); return; }
+        savedPass = val;
+        localStorage.setItem(AUTH_STORAGE_KEY, savedPass);
+        els.authError.classList.add('hidden');
+        els.authModal.classList.add('hidden');
+        connectMqtt();
+      });
 
+      // Open confirmation
+      function openConfirmModal() {
+        if (!isOnline || dogSafety || gateState === 'open' || gateState === 'opening' || gateState === 'closing') return;
+        els.confirmOpenModal.classList.remove('hidden');
+      }
+      function closeConfirmModal() { els.confirmOpenModal.classList.add('hidden'); }
       els.btnOpen.addEventListener('click', openConfirmModal);
-      els.confirmOpenBtn.addEventListener('click', () => { closeConfirmModal(); sendCommand('open'); });
+      els.confirmOpenBtn.addEventListener('click', () => { closeConfirmModal(); publishCmd('open'); });
       els.cancelOpenBtn.addEventListener('click', closeConfirmModal);
       els.closeConfirmOpenBtn.addEventListener('click', closeConfirmModal);
       els.confirmOpenModal.addEventListener('click', (e) => { if (e.target === els.confirmOpenModal) closeConfirmModal(); });
 
-      els.btnClose.addEventListener('click', () => sendCommand('close'));
-      els.btnStop.addEventListener('click', () => sendCommand('stop'));
+      els.btnClose.addEventListener('click', () => publishCmd('close'));
+      els.btnStop.addEventListener('click', () => publishCmd('stop'));
 
       els.dogSafetyToggle.addEventListener('click', () => {
         dogSafety = !dogSafety;
@@ -933,15 +787,9 @@
       });
 
       els.settingsBtn.addEventListener('click', () => {
-        els.inputWssUrl.value = cfg.wssUrl;
-        els.inputMqttUser.value = cfg.username;
-        els.inputMqttPass.value = cfg.password;
-        els.inputCmdTopic.value = cfg.cmdTopic;
-        els.inputStatusTopic.value = cfg.statusTopic;
         els.inputOpenTime.value = openTimeSec;
         els.settingsModal.classList.remove('hidden');
       });
-
       function closeSettingsModal() { els.settingsModal.classList.add('hidden'); }
       els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
       els.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
@@ -950,24 +798,17 @@
       els.settingsForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const parsed = parseInt(els.inputOpenTime.value, 10);
-        cfg = {
-          wssUrl: els.inputWssUrl.value.trim() || defaultCfg.wssUrl,
-          username: els.inputMqttUser.value.trim(),
-          password: els.inputMqttPass.value,
-          cmdTopic: els.inputCmdTopic.value.trim() || defaultCfg.cmdTopic,
-          statusTopic: els.inputStatusTopic.value.trim() || defaultCfg.statusTopic,
-          openTimeSec: (!Number.isNaN(parsed) && parsed >= 2 && parsed <= 120) ? parsed : openTimeSec,
-        };
-        openTimeSec = cfg.openTimeSec;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-        publishCmd(`travel:${openTimeSec}`);
+        if (!Number.isNaN(parsed) && parsed >= 5 && parsed <= 120) {
+          openTimeSec = parsed;
+          localStorage.setItem(TIME_STORAGE_KEY, String(openTimeSec));
+          travelOverrideUntil = Date.now() + 8000;
+          publishCmd(`travel:${openTimeSec}`);
+        }
         closeSettingsModal();
-        connectMqtt();
         render();
       });
 
       render();
-      connectMqtt();
     })();
   </script>
 </body>
