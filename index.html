@@ -401,7 +401,7 @@
         cmdTopic: 'gate1/cmd',
         statusTopic: 'gate1/status',
       };
-      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v1';
+      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v2';
       const TIME_STORAGE_KEY = 'fynex_gate_travel_v1';
       const HEARTBEAT_TIMEOUT_MS = 12000;
 
@@ -422,7 +422,6 @@
       let animFrameId = null;
       let lastTimestamp = null;
       let mqttClient = null;
-      const clientId = 'GATE_WEB_' + Math.random().toString(16).slice(2, 10);
 
       const HINGE_LX = 58, HINGE_RX = 262, HINGE_Y = 34, LEAF_LEN = 102;
       const ACT_ANCHOR_LX = 38, ACT_ANCHOR_RX = 282, ACT_ANCHOR_Y = 34, ACT_ATTACH_DIST = 48;
@@ -730,7 +729,7 @@
 
       function publishCmd(payload) {
         if (mqttClient && mqttClient.connected) {
-          mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
+          mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 0 });
           setLog('TX ' + payload);
         } else {
           setLog('MQTT not connected');
@@ -751,12 +750,13 @@
           mqttClient = null;
         }
 
+        const freshClientId = 'GATE_WEB_' + Math.random().toString(16).slice(2, 10);
         mqttConnected = false;
         setLog('Connecting...');
         render();
 
         mqttClient = window.mqtt.connect(BROKER_CFG.wssUrl, {
-          clientId,
+          clientId: freshClientId,
           username: BROKER_CFG.username,
           password: savedPass,
           reconnectPeriod: 5000,
@@ -767,8 +767,8 @@
 
         mqttClient.on('connect', () => {
           mqttConnected = true;
-          setLog('Connected (' + clientId + ')');
-          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 1 }, (err) => {
+          setLog('Connected (' + freshClientId + ')');
+          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 0 }, (err) => {
             if (err) setLog('Sub error: ' + err.message);
           });
           render();
