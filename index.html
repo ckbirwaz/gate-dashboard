@@ -276,7 +276,7 @@
             <svg id="wifi-icon" class="w-4 h-4 text-red-500 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 12.55a11 11 0 0 1 14.08 0" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M1.42 9a16 16 0 0 1 21.16 0" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.53 16.11a6 1 0 0 1 6.95 0" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.53 16.11a6 6 0 0 1 6.95 0" />
               <line x1="12" y1="20" x2="12.01" y2="20" />
             </svg>
             <span id="wifi-strength-text" class="text-sm font-medium">-- dBm</span>
@@ -293,19 +293,15 @@
           <p id="esp-sub" class="text-xs text-gray-500">Disconnected</p>
         </div>
       </div>
-      <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between gap-2 text-[11px] font-mono text-gray-500 dark:text-gray-400">
-        <span id="mqtt-broker-status">MQTT: Disconnected</span>
-        <span id="mqtt-log-text" class="truncate text-right">Waiting...</span>
-      </div>
     </section>
 
     <!-- FIRST-TIME PASSWORD MODAL -->
     <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <h3 class="text-lg font-semibold mb-1">Dashboard Access</h3>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your MQTT password once to unlock controls.</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your gate password once to unlock controls.</p>
         <form id="auth-form" class="space-y-3">
-          <input id="auth-password-input" type="password" required placeholder="Enter MQTT password"
+          <input id="auth-password-input" type="password" required placeholder="Enter password"
             class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
           <p id="auth-error" class="hidden text-xs text-red-500">Incorrect password. Try again.</p>
           <button type="submit"
@@ -351,7 +347,7 @@
       </div>
     </div>
 
-    <!-- SETTINGS MODAL (Travel Time + Re-Auth) -->
+    <!-- SETTINGS MODAL (Time only) -->
     <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <div class="flex justify-between items-center mb-4">
@@ -369,12 +365,6 @@
             </label>
             <input id="input-open-time" type="number" min="5" max="120" value="19"
               class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div class="pt-1 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between">
-            <span class="text-xs text-gray-500 dark:text-gray-400">MQTT Password</span>
-            <button type="button" id="reset-auth-btn" class="text-xs font-medium text-blue-500 hover:underline">
-              Change Password
-            </button>
           </div>
           <div class="flex gap-2 pt-1">
             <button type="button" id="cancel-settings-btn"
@@ -401,9 +391,9 @@
         cmdTopic: 'gate1/cmd',
         statusTopic: 'gate1/status',
       };
-      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v2';
+      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v1';
       const TIME_STORAGE_KEY = 'fynex_gate_travel_v1';
-      const HEARTBEAT_TIMEOUT_MS = 12000;
+      const HEARTBEAT_TIMEOUT_MS = 6000;
 
       let savedPass = localStorage.getItem(AUTH_STORAGE_KEY) || BROKER_CFG.password;
       let openTimeSec = parseInt(localStorage.getItem(TIME_STORAGE_KEY) || '19', 10);
@@ -416,7 +406,6 @@
       let isDark = true;
       let dogSafety = false;
       let isOnline = false;
-      let mqttConnected = false;
       let lastDeviceHeartbeat = 0;
       let wifiRssi = -58;
       let animFrameId = null;
@@ -436,7 +425,6 @@
         settingsModal: document.getElementById('settings-modal'),
         closeSettingsBtn: document.getElementById('close-settings-btn'),
         cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
-        resetAuthBtn: document.getElementById('reset-auth-btn'),
         settingsForm: document.getElementById('settings-form'),
         inputOpenTime: document.getElementById('input-open-time'),
         authModal: document.getElementById('auth-modal'),
@@ -496,8 +484,6 @@
         espDot: document.getElementById('esp-dot'),
         espStatus: document.getElementById('esp-status'),
         espSub: document.getElementById('esp-sub'),
-        mqttBrokerStatus: document.getElementById('mqtt-broker-status'),
-        mqttLogText: document.getElementById('mqtt-log-text'),
       };
 
       const SUN_SVG = `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
@@ -505,10 +491,6 @@
       const LOCK_SVG = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
       const UNLOCK_SVG = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
       const SYNC_SVG = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`;
-
-      function setLog(msg) {
-        els.mqttLogText.textContent = msg;
-      }
 
       function getWifiQuality(rssi) {
         const pct = Math.max(0, Math.min(100, Math.round(((rssi + 100) / 60) * 100)));
@@ -656,8 +638,6 @@
         els.btnStop.disabled = !isOnline || !isMoving;
         els.btnStop.classList.toggle('stop-pulse', isOnline && isMoving);
 
-        els.mqttBrokerStatus.textContent = mqttConnected ? 'MQTT: Connected' : 'MQTT: Disconnected';
-
         if (isOnline) {
           const q = getWifiQuality(wifiRssi);
           els.headerStatusDot.className = 'w-2 h-2 rounded-full bg-green-500';
@@ -684,7 +664,7 @@
           els.wifiQualityText.textContent = 'No Signal · Offline';
           els.espDot.className = 'w-2 h-2 rounded-full bg-red-500';
           els.espStatus.textContent = 'Offline';
-          els.espSub.textContent = mqttConnected ? 'Broker OK · No ESP' : 'Disconnected';
+          els.espSub.textContent = 'Disconnected';
         }
       }
 
@@ -728,83 +708,33 @@
       }
 
       function publishCmd(payload) {
-        if (mqttClient && mqttClient.connected) {
-          mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 0 });
-          setLog('TX ' + payload);
-        } else {
-          setLog('MQTT not connected');
-        }
+        if (mqttClient && mqttClient.connected) mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
       }
 
       function connectMqtt() {
-        if (!savedPass) {
-          setLog('Password required');
-          return;
-        }
-        if (typeof window.mqtt === 'undefined') {
-          setLog('mqtt.js not loaded');
-          return;
-        }
-        if (mqttClient) {
-          try { mqttClient.end(true); } catch (_) {}
-          mqttClient = null;
-        }
+        if (!savedPass) return;
+        if (mqttClient) { mqttClient.end(true); mqttClient = null; }
 
-        const freshClientId = 'GATE_WEB_' + Math.random().toString(16).slice(2, 10);
-        mqttConnected = false;
-        setLog('Connecting...');
-        render();
-
-        mqttClient = window.mqtt.connect(BROKER_CFG.wssUrl, {
-          clientId: freshClientId,
+        mqttClient = mqtt.connect(BROKER_CFG.wssUrl, {
+          clientId: 'web-gate-' + Math.random().toString(16).slice(2, 10),
           username: BROKER_CFG.username,
           password: savedPass,
-          reconnectPeriod: 5000,
-          connectTimeout: 30000,
-          keepalive: 60,
+          reconnectPeriod: 4000,
           clean: true,
         });
 
         mqttClient.on('connect', () => {
-          mqttConnected = true;
-          setLog('Connected (' + freshClientId + ')');
-          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 0 }, (err) => {
-            if (err) setLog('Sub error: ' + err.message);
-          });
+          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 1 });
           render();
         });
-
-        mqttClient.on('reconnect', () => {
-          mqttConnected = false;
-          setLog('Reconnecting...');
-          render();
-        });
-
-        mqttClient.on('close', () => {
-          mqttConnected = false;
-          setLog('Closed');
-          setOfflineState();
-        });
-
-        mqttClient.on('offline', () => {
-          mqttConnected = false;
-          setLog('Offline');
-          setOfflineState();
-        });
-
-        mqttClient.on('error', (err) => {
-          mqttConnected = false;
-          setLog('Err: ' + (err && err.message ? err.message : 'MQTT error'));
-          setOfflineState();
-        });
+        mqttClient.on('close', setOfflineState);
+        mqttClient.on('offline', setOfflineState);
+        mqttClient.on('error', setOfflineState);
 
         mqttClient.on('message', (topic, message) => {
           if (topic !== BROKER_CFG.statusTopic) return;
           try {
-            const raw = message.toString();
-            const d = JSON.parse(raw);
-            setLog('RX ' + (d.state || '?') + ' ' + (d.progress ?? 0) + '%');
-
+            const d = JSON.parse(message.toString());
             if ((d.state || '').toUpperCase() === 'OFFLINE' || d.wifi === 'disconnected') {
               setOfflineState();
               return;
@@ -833,9 +763,7 @@
             else if (nextState === 'open') startLocalMotion('open');
             else if (nextState === 'closed') startLocalMotion('closed');
             else startLocalMotion('stopped');
-          } catch (_) {
-            setLog('RX non-JSON');
-          }
+          } catch (_) {}
         });
       }
 
@@ -845,10 +773,7 @@
         }
       }, 1000);
 
-      window.addEventListener('offline', () => {
-        mqttConnected = false;
-        setOfflineState();
-      });
+      window.addEventListener('offline', setOfflineState);
       window.addEventListener('online', () => {
         if (savedPass) connectMqtt();
       });
@@ -868,21 +793,6 @@
         els.authError.classList.add('hidden');
         els.authModal.classList.add('hidden');
         connectMqtt();
-      });
-
-      els.resetAuthBtn.addEventListener('click', () => {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
-        savedPass = '';
-        if (mqttClient) {
-          try { mqttClient.end(true); } catch (_) {}
-          mqttClient = null;
-        }
-        mqttConnected = false;
-        setOfflineState();
-        els.settingsModal.classList.add('hidden');
-        els.authPasswordInput.value = '';
-        els.authError.classList.add('hidden');
-        els.authModal.classList.remove('hidden');
       });
 
       function openConfirmModal() {
