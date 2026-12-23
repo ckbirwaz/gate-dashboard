@@ -6,8 +6,9 @@
   <title>Smart Swing Gate</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -20,242 +21,830 @@
       },
     };
   </script>
-  <script
-    src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js"
-    onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.18.1/mqtt.min.js';document.head.appendChild(s);"
-  ></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    @keyframes chevronPulse {
+      0%, 100% { opacity: 0.2; transform: translateY(0px); }
+      50% { opacity: 1; transform: translateY(2px); }
+    }
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    @keyframes dashFlowRev { to { stroke-dashoffset: 24; } }
+    @keyframes spinMotor { to { transform: rotate(360deg); } }
+    @keyframes spinMotorRev { to { transform: rotate(-360deg); } }
+    @keyframes beaconBlink {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes beamPulse {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.85; }
+    }
+    @keyframes progressShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes stopGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    }
+    .chevron-active-1 { animation: chevronPulse 1.1s ease-in-out infinite 0s; }
+    .chevron-active-2 { animation: chevronPulse 1.1s ease-in-out infinite 0.22s; }
+    .chevron-active-3 { animation: chevronPulse 1.1s ease-in-out infinite 0.44s; }
+    .chevron-rev-1 { animation: chevronPulse 1.1s ease-in-out infinite 0.44s; }
+    .chevron-rev-2 { animation: chevronPulse 1.1s ease-in-out infinite 0.22s; }
+    .chevron-rev-3 { animation: chevronPulse 1.1s ease-in-out infinite 0s; }
+    .dash-flow { animation: dashFlow 1.1s linear infinite; }
+    .dash-flow-rev { animation: dashFlowRev 1.1s linear infinite; }
+    .motor-spin { animation: spinMotor 2s linear infinite; }
+    .motor-spin-rev { animation: spinMotorRev 2s linear infinite; }
+    .beacon-active { animation: beaconBlink 0.75s ease-in-out infinite; }
+    .beam-active { animation: beamPulse 1.4s ease-in-out infinite; }
+    .shimmer-bar { animation: progressShimmer 1.4s ease-in-out infinite; }
+    .modal-pop { animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .stop-pulse { animation: stopGlow 1.4s ease-in-out infinite; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-6">
-  <div class="max-w-xl mx-auto space-y-5">
-    <header class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-4">
-      <div>
-        <h1 class="text-lg font-semibold">Smart Swing Gate</h1>
-        <div class="flex items-center gap-2 text-sm mt-0.5">
-          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <span id="statusText" class="text-rose-400 font-medium">OFFLINE</span>
+<body class="min-h-screen bg-gray-100 dark:bg-[#0E0E0E] text-gray-900 dark:text-white transition-colors duration-200">
+  <div class="min-h-screen p-4 pb-10 max-w-md mx-auto relative flex flex-col">
+
+    <!-- HEADER -->
+    <header class="flex justify-between items-center mb-6">
+      <div class="flex items-center gap-3">
+        <div class="bg-[#1E3A8A] p-2.5 rounded-xl shadow-md shadow-blue-900/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-semibold leading-tight">Smart Swing Gate</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="header-status-dot" class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span id="header-status-text" class="text-[11px] font-semibold tracking-wide text-red-600 dark:text-red-400">OFFLINE</span>
+          </div>
         </div>
       </div>
-      <button id="settingsBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">
-        Settings
-      </button>
+      <div class="flex gap-2">
+        <button id="theme-toggle-btn" type="button" aria-label="Toggle theme"
+          class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-lg border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#262629] transition-colors">
+          <span id="theme-icon"></span>
+        </button>
+        <button id="settings-btn" type="button" aria-label="Open settings"
+          class="p-2.5 bg-white dark:bg-[#1C1C1E] rounded-lg border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#262629] transition-colors">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
     </header>
 
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
+    <!-- MAIN CARD -->
+    <section class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-5 shadow-sm">
+      <div class="flex justify-between items-center mb-5">
         <div>
-          <p class="text-xs uppercase tracking-wider text-slate-400">Current Gate Status</p>
-          <p id="gateState" class="text-2xl font-bold mt-1">CLOSED</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 tracking-wider mb-1">CURRENT GATE STATUS</p>
+          <div class="flex items-center gap-3">
+            <div id="status-dot" class="w-3 h-3 rounded-full bg-blue-500"></div>
+            <h2 id="gate-state-text" class="text-3xl font-light tracking-wide">CLOSED</h2>
+          </div>
         </div>
-        <span id="lockBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-          UNLOCKED
-        </span>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="flex justify-between text-xs text-slate-400">
-          <span id="elapsedLabel">Elapsed 0.0s / 19.0s</span>
-          <span id="pctLabel">0% Open</span>
-        </div>
-        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-          <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+        <div id="security-badge"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+          <span id="security-icon"></span>
+          <span id="security-text">SECURED</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <button id="btnOpen" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold">
-          OPEN
+      <!-- TOP-DOWN MECHANICAL SWING GATE VISUAL -->
+      <div class="bg-gray-50 dark:bg-[#1A1A1A] rounded-xl border border-gray-200 dark:border-gray-800 p-4 relative overflow-hidden">
+        <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
+          <span class="flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span id="open-time-label">OPEN TIME: 19s</span>
+          </span>
+          <span id="angle-progress-label" class="font-mono">0° / 90° (0%)</span>
+        </div>
+
+        <div class="w-full flex justify-center my-1">
+          <svg id="gate-svg" class="w-full h-auto select-none" viewBox="20 8 280 148" fill="none">
+            <rect x="44" y="34" width="232" height="114" rx="10" class="fill-gray-200/40 dark:fill-white/[0.03]" />
+            <line id="safety-beam-line" x1="58" y1="34" x2="262" y2="34" stroke="currentColor" class="text-gray-300 dark:text-gray-600" stroke-width="1.5" stroke-dasharray="4 4" />
+            <line id="center-flow-line" x1="160" y1="34" x2="160" y2="146" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1.5" stroke-dasharray="4 4" />
+            <path d="M 160 34 A 102 102 0 0 1 58 136" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1" stroke-dasharray="3 3" />
+            <path d="M 160 34 A 102 102 0 0 0 262 136" stroke="currentColor" class="text-gray-300 dark:text-gray-700" stroke-width="1" stroke-dasharray="3 3" />
+            <path id="left-sweep-fill" d="" fill="rgba(34, 197, 94, 0.16)" />
+            <path id="right-sweep-fill" d="" fill="rgba(34, 197, 94, 0.16)" />
+            <path id="left-sweep-arc" d="" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />
+            <path id="right-sweep-arc" d="" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.75" />
+            <g id="chevrons-group" opacity="0.15">
+              <path id="chevron-1" d="M 152 62 L 160 70 L 168 62" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path id="chevron-2" d="M 152 84 L 160 92 L 168 84" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path id="chevron-3" d="M 152 106 L 160 114 L 168 106" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <line id="left-piston-rod" x1="38" y1="34" x2="107" y2="34" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
+            <line id="left-piston-cyl" x1="38" y1="34" x2="76" y2="34" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
+            <line id="right-piston-rod" x1="282" y1="34" x2="213" y2="34" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
+            <line id="right-piston-cyl" x1="282" y1="34" x2="244" y2="34" stroke="#64748B" stroke-width="5" stroke-linecap="round" />
+            <g id="left-leaf-group" transform="rotate(0 58 34)">
+              <rect x="54" y="29" width="106" height="10" rx="5" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5" />
+              <line x1="66" y1="34" x2="148" y2="34" stroke="#EFF6FF" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+              <circle cx="154" cy="34" r="2.5" fill="#22C55E" />
+            </g>
+            <g id="right-leaf-group" transform="rotate(0 262 34)">
+              <rect x="160" y="29" width="106" height="10" rx="5" fill="#93C5FD" stroke="#3B82F6" stroke-width="1.5" />
+              <line x1="172" y1="34" x2="254" y2="34" stroke="#EFF6FF" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+              <circle cx="166" cy="34" r="2.5" fill="#22C55E" />
+            </g>
+            <circle id="left-motor-ring" cx="58" cy="34" r="7" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.25" style="transform-origin: 58px 34px;" />
+            <rect x="34" y="14" width="24" height="24" rx="5" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5" />
+            <rect x="40" y="20" width="12" height="12" rx="2" fill="#94A3B8" />
+            <circle id="left-beacon" cx="46" cy="26" r="3.5" fill="#3B82F6" style="transform-origin: 46px 26px;" />
+            <circle cx="58" cy="34" r="3" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1" />
+            <circle id="right-motor-ring" cx="262" cy="34" r="7" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.25" style="transform-origin: 262px 34px;" />
+            <rect x="262" y="14" width="24" height="24" rx="5" fill="#CBD5E1" stroke="#64748B" stroke-width="1.5" />
+            <rect x="268" y="20" width="12" height="12" rx="2" fill="#94A3B8" />
+            <circle id="right-beacon" cx="274" cy="26" r="3.5" fill="#3B82F6" style="transform-origin: 274px 26px;" />
+            <circle cx="262" cy="34" r="3" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1" />
+          </svg>
+        </div>
+
+        <!-- Travel Progress -->
+        <div class="mt-2">
+          <div class="h-1.5 w-full bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden mb-2 relative">
+            <div id="progress-bar" class="h-full bg-green-500 rounded-full transition-[width] duration-75 relative overflow-hidden" style="width: 0%">
+              <div id="progress-shimmer" class="hidden absolute inset-0 w-1/3 bg-gradient-to-r from-transparent via-white/50 to-transparent shimmer-bar"></div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center text-xs text-gray-500 dark:text-gray-400 font-mono">
+            <span id="elapsed-text">Elapsed 0.0s / 19.0s</span>
+            <span id="progress-text">0% Open</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTROLS -->
+    <section class="mb-5">
+      <div class="flex justify-between items-end mb-3">
+        <h3 class="text-lg font-medium">Gate Control</h3>
+        <span class="text-xs text-gray-500 dark:text-gray-400">STOP has immediate priority</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <button id="btn-open" type="button" disabled
+          class="flex items-center justify-center gap-2 py-4 rounded-xl font-medium text-lg transition-all bg-green-700 hover:bg-green-600 active:scale-[0.99] text-white shadow-lg shadow-green-900/20 disabled:bg-gray-200 dark:disabled:bg-[#14331F]/60 disabled:text-gray-400 dark:disabled:text-gray-500 disabled:border disabled:border-gray-300 dark:disabled:border-gray-800 disabled:shadow-none disabled:cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+          </svg>
+          <span id="btn-open-label">OPEN</span>
         </button>
-        <button id="btnClose" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold">
+
+        <button id="btn-close" type="button" disabled
+          class="flex items-center justify-center gap-2 py-4 rounded-xl font-medium text-lg transition-all bg-blue-800 hover:bg-blue-700 active:scale-[0.99] text-white shadow-lg shadow-blue-900/20 disabled:bg-gray-200 dark:disabled:bg-[#1C1C1E] disabled:text-gray-400 dark:disabled:text-gray-600 disabled:border disabled:border-gray-300 dark:disabled:border-gray-800 disabled:shadow-none disabled:cursor-not-allowed">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
           CLOSE
         </button>
       </div>
-      <button id="btnStop" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-semibold border border-slate-700">
+
+      <button id="btn-stop" type="button" disabled
+        class="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-bold text-lg transition-all bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white shadow-lg shadow-red-900/30 disabled:bg-gray-200 dark:disabled:bg-[#1C1C1E] disabled:text-gray-400 dark:disabled:text-gray-600 disabled:border disabled:border-gray-300 dark:disabled:border-gray-800 disabled:shadow-none disabled:cursor-not-allowed">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="5" y="5" rx="2" />
+        </svg>
         STOP IMMEDIATELY
       </button>
+    </section>
 
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800">
-        <div>
-          <p class="text-sm font-medium">Dog Safety Lock</p>
-          <p class="text-xs text-slate-400">Blocks OPEN commands when active</p>
+    <!-- DOG SAFETY SWITCH -->
+    <section id="dog-safety-card" class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-5 shadow-sm transition-colors">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="dog-safety-icon-wrap" class="p-2.5 rounded-xl bg-gray-100 dark:bg-[#1C1C1E] text-gray-500 dark:text-gray-400 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-semibold">Dog Safety Lock</h3>
+              <span id="dog-safety-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+                OFF
+              </span>
+            </div>
+            <p id="dog-safety-desc" class="text-xs text-gray-500 dark:text-gray-400">
+              Turn on to disable RF remote while dog is outside
+            </p>
+          </div>
         </div>
-        <button id="btnDogLock" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium">
-          OFF
+
+        <button id="dog-safety-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Dog Safety Lock"
+          class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 dark:bg-gray-700 transition-colors duration-200 focus:outline-none">
+          <span id="dog-safety-knob"
+            class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0">
+          </span>
         </button>
       </div>
     </section>
 
-    <section id="settingsPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-      <h2 class="text-sm font-semibold text-slate-200">MQTT WebSocket Settings</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">Host</span>
-          <input id="cfgHost" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">WSS Port</span>
-          <input id="cfgPort" type="number" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">Username</span>
-          <input id="cfgUser" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">Password</span>
-          <input id="cfgPass" type="password" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">Command Topic</span>
-          <input id="cfgCmd" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
-        <label class="space-y-1">
-          <span class="text-slate-400 text-xs">Status Topic</span>
-          <input id="cfgStatus" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700" />
-        </label>
+    <!-- CONNECTION INFO -->
+    <section class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-sm">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">Connection Information</h3>
+        <div class="flex items-center gap-2">
+          <div id="conn-dot" class="w-2 h-2 rounded-full bg-red-500"></div>
+          <span id="conn-badge-text" class="text-xs font-bold text-red-600 dark:text-red-500">OFFLINE</span>
+        </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="btnResetCfg" class="px-3 py-2 rounded-lg bg-slate-800 text-xs">Reset Defaults</button>
-        <button id="btnSaveCfg" class="px-4 py-2 rounded-lg bg-emerald-600 text-xs font-semibold">Save & Reconnect</button>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-gray-50 dark:bg-[#1A1A1A] p-3 rounded-lg border border-gray-200 dark:border-gray-800">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">WiFi Signal Strength</p>
+          <div class="flex items-center gap-2 mb-1">
+            <svg id="wifi-icon" class="w-4 h-4 text-red-500 opacity-60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12.55a11 11 0 0 1 14.08 0" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1.42 9a16 16 0 0 1 21.16 0" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+              <line x1="12" y1="20" x2="12.01" y2="20" />
+            </svg>
+            <span id="wifi-strength-text" class="text-sm font-medium">-- dBm</span>
+          </div>
+          <p id="wifi-quality-text" class="text-xs text-gray-500">No Signal · Offline</p>
+        </div>
+
+        <div class="bg-gray-50 dark:bg-[#1A1A1A] p-3 rounded-lg border border-gray-200 dark:border-gray-800">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Gate Controller</p>
+          <div class="flex items-center gap-2 mb-1">
+            <div id="esp-dot" class="w-2 h-2 rounded-full bg-red-500"></div>
+            <span id="esp-status" class="text-sm font-medium">Offline</span>
+          </div>
+          <p id="esp-sub" class="text-xs text-gray-500">Disconnected</p>
+        </div>
       </div>
     </section>
+
+    <!-- FIRST-TIME PASSWORD MODAL -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+        <h3 class="text-lg font-semibold mb-1">Dashboard Access</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your gate password once to unlock controls.</p>
+        <form id="auth-form" class="space-y-3">
+          <input id="auth-password-input" type="password" required placeholder="Enter password"
+            class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p id="auth-error" class="hidden text-xs text-red-500">Incorrect password. Try again.</p>
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
+            Unlock &amp; Connect
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- OPEN CONFIRMATION MODAL -->
+    <div id="confirm-open-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+        <div class="flex items-start justify-between mb-3">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 rounded-xl bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-semibold">Confirm Open Gate</h3>
+          </div>
+          <button id="close-confirm-open-btn" type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <p id="confirm-open-desc" class="text-sm text-gray-600 dark:text-gray-300 mb-5">
+          Are you sure you want to open the swing gate? Make sure the driveway path is clear.
+        </p>
+        <div class="flex gap-3">
+          <button id="cancel-open-btn" type="button"
+            class="flex-1 py-2.5 rounded-xl text-sm font-medium border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-[#1C1C1E] transition-colors">
+            Cancel
+          </button>
+          <button id="confirm-open-btn" type="button"
+            class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-green-600 hover:bg-green-500 text-white transition-colors">
+            Yes, Open Gate
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL (Time only) -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-semibold">Gate Settings</h3>
+          <button id="close-settings-btn" type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <form id="settings-form" class="space-y-4">
+          <div>
+            <label for="input-open-time" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+              Open / Close Travel Time (seconds)
+            </label>
+            <input id="input-open-time" type="number" min="5" max="120" value="19"
+              class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="cancel-settings-btn"
+              class="flex-1 py-2.5 rounded-xl text-sm font-medium border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-[#1C1C1E] transition-colors">
+              Cancel
+            </button>
+            <button type="submit"
+              class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white transition-colors">
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </div>
 
   <script>
-    const DEFAULTS = {
-      host: 'gf03f86f.aka.ap-southeast-1.emqxsl.com',
-      port: 8084,
-      path: '/mqtt',
-      username: 'SmartGate',
-      password: '',
-      cmdTopic: 'gate1/cmd',
-      statusTopic: 'gate1/status'
-    };
-
-    const STORAGE_KEY = 'gate_dashboard_cfg_v1';
-    let cfg = loadConfig();
-    let client = null;
-    let dogSafety = false;
-    let travelSec = 19;
-
-    function loadConfig() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        return { ...DEFAULTS, ...saved };
-      } catch {
-        return { ...DEFAULTS };
-      }
-    }
-
-    function fillSettingsForm() {
-      cfgHost.value = cfg.host;
-      cfgPort.value = cfg.port;
-      cfgUser.value = cfg.username;
-      cfgPass.value = cfg.password;
-      cfgCmd.value = cfg.cmdTopic;
-      cfgStatus.value = cfg.statusTopic;
-    }
-
-    function setConnected(online) {
-      statusDot.className = `w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-400' : 'bg-rose-500'}`;
-      statusText.className = `font-medium ${online ? 'text-emerald-400' : 'text-rose-400'}`;
-      statusText.textContent = online ? 'ONLINE' : 'OFFLINE';
-    }
-
-    function publishCmd(cmd) {
-      if (!client || !client.connected) return;
-      client.publish(cfg.cmdTopic, cmd, { qos: 0, retain: false });
-    }
-
-    function connectMqtt(attempt = 0) {
-      if (typeof window.mqtt === 'undefined') {
-        if (attempt < 20) {
-          setTimeout(() => connectMqtt(attempt + 1), 250);
-        } else {
-          setConnected(false);
-        }
-        return;
-      }
-
-      if (client) {
-        try { client.end(true); } catch {}
-      }
-
-      const clientId = 'gate_web_' + Math.random().toString(16).slice(2, 10);
-      const url = `wss://${cfg.host}:${cfg.port}${cfg.path}`;
-
-      client = window.mqtt.connect(url, {
-        clientId,
-        username: cfg.username,
-        password: cfg.password,
-        clean: true,
-        reconnectPeriod: 4000,
-        connectTimeout: 8000
-      });
-
-      client.on('connect', () => {
-        setConnected(true);
-        client.subscribe(cfg.statusTopic, { qos: 0 });
-      });
-
-      client.on('reconnect', () => setConnected(false));
-      client.on('close', () => setConnected(false));
-      client.on('error', () => setConnected(false));
-
-      client.on('message', (topic, payload) => {
-        if (topic !== cfg.statusTopic) return;
-        try {
-          const data = JSON.parse(payload.toString());
-          const state = data.state || 'STOPPED';
-          const pct = Number(data.progress ?? 0);
-          travelSec = Number(data.travel ?? travelSec);
-          dogSafety = Boolean(data.dogSafety);
-
-          gateState.textContent = state;
-          pctLabel.textContent = `${pct}% Open`;
-          progressBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-          const elapsed = ((pct / 100) * travelSec).toFixed(1);
-          elapsedLabel.textContent = `Elapsed ${elapsed}s / ${travelSec.toFixed(1)}s`;
-
-          lockBadge.textContent = dogSafety ? 'LOCKED' : 'UNLOCKED';
-          btnDogLock.textContent = dogSafety ? 'ON' : 'OFF';
-          setConnected(data.wifi !== 'disconnected');
-        } catch {}
-      });
-    }
-
-    settingsBtn.onclick = () => {
-      fillSettingsForm();
-      settingsPanel.classList.toggle('hidden');
-    };
-
-    btnSaveCfg.onclick = () => {
-      cfg = {
-        ...DEFAULTS,
-        host: cfgHost.value.trim() || DEFAULTS.host,
-        port: Number(cfgPort.value) || DEFAULTS.port,
-        username: cfgUser.value.trim(),
-        password: cfgPass.value,
-        cmdTopic: cfgCmd.value.trim() || DEFAULTS.cmdTopic,
-        statusTopic: cfgStatus.value.trim() || DEFAULTS.statusTopic
+    (function () {
+      const BROKER_CFG = {
+        wssUrl: 'wss://gf03f86f.aka.ap-southeast-1.emqxsl.com:8084/mqtt',
+        username: 'SmartGate',
+        password: '',
+        cmdTopic: 'gate1/cmd',
+        statusTopic: 'gate1/status',
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-      settingsPanel.classList.add('hidden');
-      connectMqtt();
-    };
+      const AUTH_STORAGE_KEY = 'fynex_gate_auth_v1';
+      const TIME_STORAGE_KEY = 'fynex_gate_travel_v1';
+      const HEARTBEAT_TIMEOUT_MS = 6000;
 
-    btnResetCfg.onclick = () => {
-      localStorage.removeItem(STORAGE_KEY);
-      cfg = { ...DEFAULTS };
-      fillSettingsForm();
-      connectMqtt();
-    };
+      let savedPass = localStorage.getItem(AUTH_STORAGE_KEY) || BROKER_CFG.password;
+      let openTimeSec = parseInt(localStorage.getItem(TIME_STORAGE_KEY) || '19', 10);
+      if (Number.isNaN(openTimeSec) || openTimeSec < 5 || openTimeSec > 120) openTimeSec = 19;
+      let travelOverrideUntil = 0;
 
-    btnOpen.onclick = () => publishCmd('open');
-    btnClose.onclick = () => publishCmd('close');
-    btnStop.onclick = () => publishCmd('stop');
-    btnDogLock.onclick = () => publishCmd(dogSafety ? 'dog_safety:off' : 'dog_safety:on');
+      let gateState = 'closed';
+      let angle = 0;
+      let progress = 0;
+      let isDark = true;
+      let dogSafety = false;
+      let isOnline = false;
+      let lastDeviceHeartbeat = 0;
+      let wifiRssi = -58;
+      let animFrameId = null;
+      let lastTimestamp = null;
+      let mqttClient = null;
 
-    fillSettingsForm();
-    connectMqtt();
+      const HINGE_LX = 58, HINGE_RX = 262, HINGE_Y = 34, LEAF_LEN = 102;
+      const ACT_ANCHOR_LX = 38, ACT_ANCHOR_RX = 282, ACT_ANCHOR_Y = 34, ACT_ATTACH_DIST = 48;
+
+      const els = {
+        html: document.documentElement,
+        headerStatusDot: document.getElementById('header-status-dot'),
+        headerStatusText: document.getElementById('header-status-text'),
+        themeBtn: document.getElementById('theme-toggle-btn'),
+        themeIcon: document.getElementById('theme-icon'),
+        settingsBtn: document.getElementById('settings-btn'),
+        settingsModal: document.getElementById('settings-modal'),
+        closeSettingsBtn: document.getElementById('close-settings-btn'),
+        cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
+        settingsForm: document.getElementById('settings-form'),
+        inputOpenTime: document.getElementById('input-open-time'),
+        authModal: document.getElementById('auth-modal'),
+        authForm: document.getElementById('auth-form'),
+        authPasswordInput: document.getElementById('auth-password-input'),
+        authError: document.getElementById('auth-error'),
+        confirmOpenModal: document.getElementById('confirm-open-modal'),
+        confirmOpenBtn: document.getElementById('confirm-open-btn'),
+        cancelOpenBtn: document.getElementById('cancel-open-btn'),
+        closeConfirmOpenBtn: document.getElementById('close-confirm-open-btn'),
+        dogSafetyCard: document.getElementById('dog-safety-card'),
+        dogSafetyIconWrap: document.getElementById('dog-safety-icon-wrap'),
+        dogSafetyPill: document.getElementById('dog-safety-pill'),
+        dogSafetyDesc: document.getElementById('dog-safety-desc'),
+        dogSafetyToggle: document.getElementById('dog-safety-toggle'),
+        dogSafetyKnob: document.getElementById('dog-safety-knob'),
+        openTimeLabel: document.getElementById('open-time-label'),
+        statusDot: document.getElementById('status-dot'),
+        gateStateText: document.getElementById('gate-state-text'),
+        securityBadge: document.getElementById('security-badge'),
+        securityIcon: document.getElementById('security-icon'),
+        securityText: document.getElementById('security-text'),
+        angleProgressLabel: document.getElementById('angle-progress-label'),
+        leftLeafGroup: document.getElementById('left-leaf-group'),
+        rightLeafGroup: document.getElementById('right-leaf-group'),
+        leftSweepFill: document.getElementById('left-sweep-fill'),
+        rightSweepFill: document.getElementById('right-sweep-fill'),
+        leftSweepArc: document.getElementById('left-sweep-arc'),
+        rightSweepArc: document.getElementById('right-sweep-arc'),
+        leftPistonRod: document.getElementById('left-piston-rod'),
+        leftPistonCyl: document.getElementById('left-piston-cyl'),
+        rightPistonRod: document.getElementById('right-piston-rod'),
+        rightPistonCyl: document.getElementById('right-piston-cyl'),
+        chevronsGroup: document.getElementById('chevrons-group'),
+        chevron1: document.getElementById('chevron-1'),
+        chevron2: document.getElementById('chevron-2'),
+        chevron3: document.getElementById('chevron-3'),
+        elapsedText: document.getElementById('elapsed-text'),
+        progressText: document.getElementById('progress-text'),
+        progressBar: document.getElementById('progress-bar'),
+        progressShimmer: document.getElementById('progress-shimmer'),
+        safetyBeamLine: document.getElementById('safety-beam-line'),
+        centerFlowLine: document.getElementById('center-flow-line'),
+        leftMotorRing: document.getElementById('left-motor-ring'),
+        rightMotorRing: document.getElementById('right-motor-ring'),
+        leftBeacon: document.getElementById('left-beacon'),
+        rightBeacon: document.getElementById('right-beacon'),
+        btnOpen: document.getElementById('btn-open'),
+        btnOpenLabel: document.getElementById('btn-open-label'),
+        btnClose: document.getElementById('btn-close'),
+        btnStop: document.getElementById('btn-stop'),
+        connDot: document.getElementById('conn-dot'),
+        connBadgeText: document.getElementById('conn-badge-text'),
+        wifiIcon: document.getElementById('wifi-icon'),
+        wifiStrengthText: document.getElementById('wifi-strength-text'),
+        wifiQualityText: document.getElementById('wifi-quality-text'),
+        espDot: document.getElementById('esp-dot'),
+        espStatus: document.getElementById('esp-status'),
+        espSub: document.getElementById('esp-sub'),
+      };
+
+      const SUN_SVG = `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      const MOON_SVG = `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+      const LOCK_SVG = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+      const UNLOCK_SVG = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
+      const SYNC_SVG = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`;
+
+      function getWifiQuality(rssi) {
+        const pct = Math.max(0, Math.min(100, Math.round(((rssi + 100) / 60) * 100)));
+        if (rssi >= -60) return { label: 'Strong', pct, color: 'text-green-500' };
+        if (rssi >= -72) return { label: 'Good', pct, color: 'text-blue-500' };
+        if (rssi >= -82) return { label: 'Fair', pct, color: 'text-amber-500' };
+        return { label: 'Weak', pct, color: 'text-red-500' };
+      }
+
+      function updateGateGeometry() {
+        const rad = (angle * Math.PI) / 180;
+        const cosA = Math.cos(rad), sinA = Math.sin(rad);
+        els.leftLeafGroup.setAttribute('transform', `rotate(${angle.toFixed(2)} ${HINGE_LX} ${HINGE_Y})`);
+        els.rightLeafGroup.setAttribute('transform', `rotate(${(-angle).toFixed(2)} ${HINGE_RX} ${HINGE_Y})`);
+
+        const attLX = HINGE_LX + ACT_ATTACH_DIST * cosA, attLY = HINGE_Y + ACT_ATTACH_DIST * sinA;
+        els.leftPistonRod.setAttribute('x2', attLX.toFixed(1));
+        els.leftPistonRod.setAttribute('y2', attLY.toFixed(1));
+        els.leftPistonCyl.setAttribute('x2', (ACT_ANCHOR_LX + (attLX - ACT_ANCHOR_LX) * 0.56).toFixed(1));
+        els.leftPistonCyl.setAttribute('y2', (ACT_ANCHOR_Y + (attLY - ACT_ANCHOR_Y) * 0.56).toFixed(1));
+
+        const attRX = HINGE_RX - ACT_ATTACH_DIST * cosA, attRY = HINGE_Y + ACT_ATTACH_DIST * sinA;
+        els.rightPistonRod.setAttribute('x2', attRX.toFixed(1));
+        els.rightPistonRod.setAttribute('y2', attRY.toFixed(1));
+        els.rightPistonCyl.setAttribute('x2', (ACT_ANCHOR_RX + (attRX - ACT_ANCHOR_RX) * 0.56).toFixed(1));
+        els.rightPistonCyl.setAttribute('y2', (ACT_ANCHOR_Y + (attRY - ACT_ANCHOR_Y) * 0.56).toFixed(1));
+
+        if (angle > 0.5) {
+          const tipLX = HINGE_LX + LEAF_LEN * cosA, tipLY = HINGE_Y + LEAF_LEN * sinA;
+          const tipRX = HINGE_RX - LEAF_LEN * cosA, tipRY = HINGE_Y + LEAF_LEN * sinA;
+          const startLX = HINGE_LX + LEAF_LEN, startRX = HINGE_RX - LEAF_LEN;
+          els.leftSweepFill.setAttribute('d', `M ${HINGE_LX} ${HINGE_Y} L ${startLX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 1 ${tipLX.toFixed(1)} ${tipLY.toFixed(1)} Z`);
+          els.rightSweepFill.setAttribute('d', `M ${HINGE_RX} ${HINGE_Y} L ${startRX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 0 ${tipRX.toFixed(1)} ${tipRY.toFixed(1)} Z`);
+          els.leftSweepArc.setAttribute('d', `M ${startLX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 1 ${tipLX.toFixed(1)} ${tipLY.toFixed(1)}`);
+          els.rightSweepArc.setAttribute('d', `M ${startRX} ${HINGE_Y} A ${LEAF_LEN} ${LEAF_LEN} 0 0 0 ${tipRX.toFixed(1)} ${tipRY.toFixed(1)}`);
+        } else {
+          els.leftSweepFill.setAttribute('d', ''); els.rightSweepFill.setAttribute('d', '');
+          els.leftSweepArc.setAttribute('d', ''); els.rightSweepArc.setAttribute('d', '');
+        }
+      }
+
+      function updateChevrons() {
+        const isOpening = gateState === 'opening', isClosing = gateState === 'closing';
+        if (isOpening) {
+          els.chevronsGroup.setAttribute('opacity', '1');
+          els.chevron1.setAttribute('d', 'M 152 62 L 160 70 L 168 62');
+          els.chevron2.setAttribute('d', 'M 152 84 L 160 92 L 168 84');
+          els.chevron3.setAttribute('d', 'M 152 106 L 160 114 L 168 106');
+          els.chevron1.setAttribute('class', 'chevron-active-1');
+          els.chevron2.setAttribute('class', 'chevron-active-2');
+          els.chevron3.setAttribute('class', 'chevron-active-3');
+        } else if (isClosing) {
+          els.chevronsGroup.setAttribute('opacity', '1');
+          els.chevron1.setAttribute('d', 'M 152 70 L 160 62 L 168 70');
+          els.chevron2.setAttribute('d', 'M 152 92 L 160 84 L 168 92');
+          els.chevron3.setAttribute('d', 'M 152 114 L 160 106 L 168 114');
+          els.chevron1.setAttribute('class', 'chevron-rev-1');
+          els.chevron2.setAttribute('class', 'chevron-rev-2');
+          els.chevron3.setAttribute('class', 'chevron-rev-3');
+        } else {
+          els.chevronsGroup.setAttribute('opacity', '0.12');
+          els.chevron1.setAttribute('class', ''); els.chevron2.setAttribute('class', ''); els.chevron3.setAttribute('class', '');
+        }
+
+        if (isOpening || isClosing) {
+          els.leftMotorRing.setAttribute('opacity', '0.9'); els.rightMotorRing.setAttribute('opacity', '0.9');
+          els.leftMotorRing.setAttribute('class', isOpening ? 'motor-spin' : 'motor-spin-rev');
+          els.rightMotorRing.setAttribute('class', isOpening ? 'motor-spin-rev' : 'motor-spin');
+          els.centerFlowLine.setAttribute('class', isOpening ? 'text-green-500/60 dash-flow' : 'text-amber-500/60 dash-flow-rev');
+          els.safetyBeamLine.setAttribute('stroke', '#F59E0B'); els.safetyBeamLine.setAttribute('class', 'beam-active');
+          els.leftBeacon.setAttribute('fill', '#F59E0B'); els.rightBeacon.setAttribute('fill', '#F59E0B');
+          els.leftBeacon.setAttribute('class', 'beacon-active'); els.rightBeacon.setAttribute('class', 'beacon-active');
+          els.progressShimmer.classList.remove('hidden');
+        } else {
+          els.leftMotorRing.setAttribute('opacity', '0.2'); els.rightMotorRing.setAttribute('opacity', '0.2');
+          els.leftMotorRing.setAttribute('class', ''); els.rightMotorRing.setAttribute('class', '');
+          els.centerFlowLine.setAttribute('class', 'text-gray-300 dark:text-gray-700');
+          els.safetyBeamLine.setAttribute('stroke', 'currentColor'); els.safetyBeamLine.setAttribute('class', 'text-gray-300 dark:text-gray-600');
+          const beaconColor = gateState === 'open' ? '#22C55E' : gateState === 'stopped' ? '#F97316' : '#3B82F6';
+          els.leftBeacon.setAttribute('fill', beaconColor); els.rightBeacon.setAttribute('fill', beaconColor);
+          els.leftBeacon.setAttribute('class', ''); els.rightBeacon.setAttribute('class', '');
+          els.progressShimmer.classList.add('hidden');
+        }
+      }
+
+      function render() {
+        const isClosed = gateState === 'closed', isMoving = gateState === 'opening' || gateState === 'closing', isOpen = gateState === 'open';
+        const roundedAngle = Math.round(angle), roundedProgress = Math.round(progress);
+        const elapsedSec = (progress / 100) * openTimeSec;
+
+        els.themeIcon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+        els.gateStateText.textContent = gateState.toUpperCase();
+        els.statusDot.className = isMoving ? 'w-3 h-3 rounded-full bg-amber-500 animate-pulse'
+          : isOpen ? 'w-3 h-3 rounded-full bg-green-500'
+          : gateState === 'stopped' ? 'w-3 h-3 rounded-full bg-orange-500'
+          : 'w-3 h-3 rounded-full bg-blue-500';
+
+        if (isMoving) {
+          els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+          els.securityIcon.innerHTML = SYNC_SVG;
+          els.securityText.textContent = gateState === 'opening' ? 'SWINGING OPEN' : 'SWINGING CLOSE';
+        } else if (isClosed) {
+          els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
+          els.securityIcon.innerHTML = LOCK_SVG; els.securityText.textContent = 'SECURED';
+        } else if (gateState === 'stopped') {
+          els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800';
+          els.securityIcon.innerHTML = UNLOCK_SVG; els.securityText.textContent = 'HALTED';
+        } else {
+          els.securityBadge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300';
+          els.securityIcon.innerHTML = UNLOCK_SVG; els.securityText.textContent = 'UNLOCKED';
+        }
+
+        updateGateGeometry();
+        updateChevrons();
+
+        els.openTimeLabel.textContent = `OPEN TIME: ${openTimeSec}s`;
+        els.angleProgressLabel.textContent = `${roundedAngle}° / 90° (${roundedProgress}%)`;
+        els.elapsedText.textContent = `Elapsed ${elapsedSec.toFixed(1)}s / ${openTimeSec.toFixed(1)}s`;
+        els.progressText.textContent = `${roundedProgress}% Open`;
+        els.progressBar.style.width = `${roundedProgress}%`;
+
+        els.dogSafetyToggle.setAttribute('aria-checked', String(dogSafety));
+        if (dogSafety) {
+          els.dogSafetyCard.className = 'bg-amber-50 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800/70 rounded-2xl p-4 mb-5 shadow-sm transition-colors';
+          els.dogSafetyIconWrap.className = 'p-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 transition-colors';
+          els.dogSafetyPill.textContent = 'ACTIVE';
+          els.dogSafetyPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200';
+          els.dogSafetyDesc.textContent = 'RF remote disabled while dog is outside';
+          els.dogSafetyToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-amber-500 transition-colors duration-200 focus:outline-none';
+          els.dogSafetyKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-5';
+          els.btnOpenLabel.textContent = 'LOCKED (DOG)';
+        } else {
+          els.dogSafetyCard.className = 'bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-5 shadow-sm transition-colors';
+          els.dogSafetyIconWrap.className = 'p-2.5 rounded-xl bg-gray-100 dark:bg-[#1C1C1E] text-gray-500 dark:text-gray-400 transition-colors';
+          els.dogSafetyPill.textContent = 'OFF';
+          els.dogSafetyPill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 dark:bg-gray-800 dark:text-gray-400';
+          els.dogSafetyDesc.textContent = 'Turn on to disable RF remote while dog is outside';
+          els.dogSafetyToggle.className = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-gray-300 dark:bg-gray-700 transition-colors duration-200 focus:outline-none';
+          els.dogSafetyKnob.className = 'pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-0';
+          els.btnOpenLabel.textContent = 'OPEN';
+        }
+
+        els.btnOpen.disabled = !isOnline || dogSafety || isOpen || isMoving;
+        els.btnClose.disabled = !isOnline || isClosed || isMoving;
+        els.btnStop.disabled = !isOnline || !isMoving;
+        els.btnStop.classList.toggle('stop-pulse', isOnline && isMoving);
+
+        if (isOnline) {
+          const q = getWifiQuality(wifiRssi);
+          els.headerStatusDot.className = 'w-2 h-2 rounded-full bg-green-500';
+          els.headerStatusText.textContent = 'ONLINE';
+          els.headerStatusText.className = 'text-[11px] font-semibold tracking-wide text-green-600 dark:text-green-400';
+          els.connDot.className = 'w-2 h-2 rounded-full bg-green-500';
+          els.connBadgeText.textContent = 'ONLINE';
+          els.connBadgeText.className = 'text-xs font-bold text-green-600 dark:text-green-500';
+          els.wifiIcon.className = `w-4 h-4 shrink-0 ${q.color}`;
+          els.wifiStrengthText.textContent = `${wifiRssi} dBm`;
+          els.wifiQualityText.textContent = `${q.label} · ${q.pct}%`;
+          els.espDot.className = 'w-2 h-2 rounded-full bg-green-500';
+          els.espStatus.textContent = 'Online';
+          els.espSub.textContent = isMoving ? 'Active' : 'Live Sync';
+        } else {
+          els.headerStatusDot.className = 'w-2 h-2 rounded-full bg-red-500';
+          els.headerStatusText.textContent = 'OFFLINE';
+          els.headerStatusText.className = 'text-[11px] font-semibold tracking-wide text-red-600 dark:text-red-400';
+          els.connDot.className = 'w-2 h-2 rounded-full bg-red-500';
+          els.connBadgeText.textContent = 'OFFLINE';
+          els.connBadgeText.className = 'text-xs font-bold text-red-600 dark:text-red-500';
+          els.wifiIcon.className = 'w-4 h-4 shrink-0 text-red-500 opacity-60';
+          els.wifiStrengthText.textContent = '-- dBm';
+          els.wifiQualityText.textContent = 'No Signal · Offline';
+          els.espDot.className = 'w-2 h-2 rounded-full bg-red-500';
+          els.espStatus.textContent = 'Offline';
+          els.espSub.textContent = 'Disconnected';
+        }
+      }
+
+      function stopAnimation() {
+        if (animFrameId !== null) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+        lastTimestamp = null;
+      }
+
+      function setOfflineState() {
+        isOnline = false;
+        stopAnimation();
+        render();
+      }
+
+      function stepAnimation(timestamp) {
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const dtSec = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        const degPerSec = 90 / Math.max(openTimeSec, 1);
+
+        if (gateState === 'opening') {
+          angle = Math.min(90, angle + degPerSec * dtSec);
+          progress = (angle / 90) * 100;
+          if (angle >= 90) { angle = 90; progress = 100; gateState = 'open'; stopAnimation(); render(); return; }
+        } else if (gateState === 'closing') {
+          angle = Math.max(0, angle - degPerSec * dtSec);
+          progress = (angle / 90) * 100;
+          if (angle <= 0) { angle = 0; progress = 0; gateState = 'closed'; stopAnimation(); render(); return; }
+        } else { stopAnimation(); return; }
+        render();
+        animFrameId = requestAnimationFrame(stepAnimation);
+      }
+
+      function startLocalMotion(targetState) {
+        stopAnimation();
+        gateState = targetState;
+        if (targetState === 'opening' || targetState === 'closing') animFrameId = requestAnimationFrame(stepAnimation);
+        else if (targetState === 'open') { angle = 90; progress = 100; }
+        else if (targetState === 'closed') { angle = 0; progress = 0; }
+        render();
+      }
+
+      function publishCmd(payload) {
+        if (mqttClient && mqttClient.connected) mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
+      }
+
+      function connectMqtt() {
+        if (!savedPass) return;
+        if (mqttClient) { mqttClient.end(true); mqttClient = null; }
+
+        mqttClient = mqtt.connect(BROKER_CFG.wssUrl, {
+          clientId: 'web-gate-' + Math.random().toString(16).slice(2, 10),
+          username: BROKER_CFG.username,
+          password: savedPass,
+          reconnectPeriod: 4000,
+          clean: true,
+        });
+
+        mqttClient.on('connect', () => {
+          mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 1 });
+          render();
+        });
+        mqttClient.on('close', setOfflineState);
+        mqttClient.on('offline', setOfflineState);
+        mqttClient.on('error', setOfflineState);
+
+        mqttClient.on('message', (topic, message) => {
+          if (topic !== BROKER_CFG.statusTopic) return;
+          try {
+            const d = JSON.parse(message.toString());
+            if ((d.state || '').toUpperCase() === 'OFFLINE' || d.wifi === 'disconnected') {
+              setOfflineState();
+              return;
+            }
+
+            lastDeviceHeartbeat = Date.now();
+            isOnline = true;
+            if (typeof d.dogSafety === 'boolean') dogSafety = d.dogSafety;
+            if (typeof d.rssi === 'number') wifiRssi = d.rssi;
+
+            if (Date.now() > travelOverrideUntil && typeof d.travel === 'number' && d.travel >= 5 && d.travel <= 120) {
+              openTimeSec = d.travel;
+              localStorage.setItem(TIME_STORAGE_KEY, String(openTimeSec));
+            }
+
+            if (typeof d.progress === 'number') {
+              progress = Math.max(0, Math.min(100, d.progress));
+              angle = (progress / 100) * 90;
+            }
+            if (d.limOpen === true) { progress = 100; angle = 90; startLocalMotion('open'); return; }
+            if (d.limClose === true) { progress = 0; angle = 0; startLocalMotion('closed'); return; }
+
+            const nextState = (d.state || 'STOPPED').toLowerCase();
+            if (nextState === 'opening') startLocalMotion('opening');
+            else if (nextState === 'closing') startLocalMotion('closing');
+            else if (nextState === 'open') startLocalMotion('open');
+            else if (nextState === 'closed') startLocalMotion('closed');
+            else startLocalMotion('stopped');
+          } catch (_) {}
+        });
+      }
+
+      setInterval(() => {
+        if (isOnline && Date.now() - lastDeviceHeartbeat > HEARTBEAT_TIMEOUT_MS) {
+          setOfflineState();
+        }
+      }, 1000);
+
+      window.addEventListener('offline', setOfflineState);
+      window.addEventListener('online', () => {
+        if (savedPass) connectMqtt();
+      });
+
+      if (!savedPass) {
+        els.authModal.classList.remove('hidden');
+      } else {
+        connectMqtt();
+      }
+
+      els.authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = els.authPasswordInput.value.trim();
+        if (!val) { els.authError.classList.remove('hidden'); return; }
+        savedPass = val;
+        localStorage.setItem(AUTH_STORAGE_KEY, savedPass);
+        els.authError.classList.add('hidden');
+        els.authModal.classList.add('hidden');
+        connectMqtt();
+      });
+
+      function openConfirmModal() {
+        if (!isOnline || dogSafety || gateState === 'open' || gateState === 'opening' || gateState === 'closing') return;
+        els.confirmOpenModal.classList.remove('hidden');
+      }
+      function closeConfirmModal() { els.confirmOpenModal.classList.add('hidden'); }
+      els.btnOpen.addEventListener('click', openConfirmModal);
+      els.confirmOpenBtn.addEventListener('click', () => { closeConfirmModal(); publishCmd('open'); });
+      els.cancelOpenBtn.addEventListener('click', closeConfirmModal);
+      els.closeConfirmOpenBtn.addEventListener('click', closeConfirmModal);
+      els.confirmOpenModal.addEventListener('click', (e) => { if (e.target === els.confirmOpenModal) closeConfirmModal(); });
+
+      els.btnClose.addEventListener('click', () => publishCmd('close'));
+      els.btnStop.addEventListener('click', () => publishCmd('stop'));
+
+      els.dogSafetyToggle.addEventListener('click', () => {
+        dogSafety = !dogSafety;
+        publishCmd(dogSafety ? 'dog_safety:on' : 'dog_safety:off');
+        render();
+      });
+
+      els.themeBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        els.html.classList.toggle('dark', isDark);
+        render();
+      });
+
+      els.settingsBtn.addEventListener('click', () => {
+        els.inputOpenTime.value = openTimeSec;
+        els.settingsModal.classList.remove('hidden');
+      });
+      function closeSettingsModal() { els.settingsModal.classList.add('hidden'); }
+      els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      els.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+      els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeSettingsModal(); });
+
+      els.settingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const parsed = parseInt(els.inputOpenTime.value, 10);
+        if (!Number.isNaN(parsed) && parsed >= 5 && parsed <= 120) {
+          openTimeSec = parsed;
+          localStorage.setItem(TIME_STORAGE_KEY, String(openTimeSec));
+          travelOverrideUntil = Date.now() + 8000;
+          publishCmd(`travel:${openTimeSec}`);
+        }
+        closeSettingsModal();
+        render();
+      });
+
+      render();
+    })();
   </script>
 </body>
 </html>
