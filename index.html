@@ -104,6 +104,11 @@
       </div>
     </header>
 
+    <!-- TOAST -->
+    <div id="toast-banner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-medium shadow-xl border border-gray-700 dark:border-gray-200">
+      <span id="toast-text"></span>
+    </div>
+
     <!-- MAIN CARD -->
     <section class="bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-5 shadow-sm">
       <div class="flex justify-between items-center mb-5">
@@ -299,11 +304,11 @@
     <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <h3 class="text-lg font-semibold mb-1">Dashboard Access</h3>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your gate password once to unlock controls.</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Enter your MQTT password once to unlock controls.</p>
         <form id="auth-form" class="space-y-3">
           <input id="auth-password-input" type="password" required placeholder="Enter password"
             class="w-full px-3 py-2.5 rounded-lg bg-gray-50 dark:bg-[#1A1A1A] border border-gray-300 dark:border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <p id="auth-error" class="hidden text-xs text-red-500">Incorrect password. Try again.</p>
+          <p id="auth-error" class="hidden text-xs text-red-500">Incorrect password or broker rejected connection.</p>
           <button type="submit"
             class="w-full py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors">
             Unlock &amp; Connect
@@ -347,7 +352,7 @@
       </div>
     </div>
 
-    <!-- SETTINGS MODAL (Time only) -->
+    <!-- SETTINGS MODAL (Time + Reset Password) -->
     <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop bg-white dark:bg-[#141414] border border-gray-200 dark:border-gray-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
         <div class="flex justify-between items-center mb-4">
@@ -377,6 +382,12 @@
             </button>
           </div>
         </form>
+        <div class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800">
+          <button type="button" id="reset-auth-btn"
+            class="w-full py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+            Reset Saved MQTT Password
+          </button>
+        </div>
       </div>
     </div>
 
@@ -393,7 +404,8 @@
       };
       const AUTH_STORAGE_KEY = 'fynex_gate_auth_v1';
       const TIME_STORAGE_KEY = 'fynex_gate_travel_v1';
-      const HEARTBEAT_TIMEOUT_MS = 6000;
+      const HEARTBEAT_TIMEOUT_MS = 15000;
+      const OFFLINE_GRACE_MS = 2000;
 
       let savedPass = localStorage.getItem(AUTH_STORAGE_KEY) || BROKER_CFG.password;
       let openTimeSec = parseInt(localStorage.getItem(TIME_STORAGE_KEY) || '19', 10);
@@ -407,16 +419,21 @@
       let dogSafety = false;
       let isOnline = false;
       let lastDeviceHeartbeat = 0;
+      let offlineTimer = null;
+      let toastTimer = null;
       let wifiRssi = -58;
       let animFrameId = null;
       let lastTimestamp = null;
       let mqttClient = null;
+      let authAttemptPending = false;
 
       const HINGE_LX = 58, HINGE_RX = 262, HINGE_Y = 34, LEAF_LEN = 102;
       const ACT_ANCHOR_LX = 38, ACT_ANCHOR_RX = 282, ACT_ANCHOR_Y = 34, ACT_ATTACH_DIST = 48;
 
       const els = {
         html: document.documentElement,
+        toastBanner: document.getElementById('toast-banner'),
+        toastText: document.getElementById('toast-text'),
         headerStatusDot: document.getElementById('header-status-dot'),
         headerStatusText: document.getElementById('header-status-text'),
         themeBtn: document.getElementById('theme-toggle-btn'),
@@ -427,6 +444,7 @@
         cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
         settingsForm: document.getElementById('settings-form'),
         inputOpenTime: document.getElementById('input-open-time'),
+        resetAuthBtn: document.getElementById('reset-auth-btn'),
         authModal: document.getElementById('auth-modal'),
         authForm: document.getElementById('auth-form'),
         authPasswordInput: document.getElementById('auth-password-input'),
@@ -492,6 +510,15 @@
       const UNLOCK_SVG = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
       const SYNC_SVG = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>`;
 
+      function showToast(msg) {
+        els.toastText.textContent = msg;
+        els.toastBanner.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+        }, 2600);
+      }
+
       function getWifiQuality(rssi) {
         const pct = Math.max(0, Math.min(100, Math.round(((rssi + 100) / 60) * 100)));
         if (rssi >= -60) return { label: 'Strong', pct, color: 'text-green-500' };
@@ -532,6 +559,11 @@
         }
       }
 
+      function setSvgAnimClass(el, cls) {
+        if (!cls) { el.removeAttribute('class'); return; }
+        el.setAttribute('class', cls);
+      }
+
       function updateChevrons() {
         const isOpening = gateState === 'opening', isClosing = gateState === 'closing';
         if (isOpening) {
@@ -539,39 +571,39 @@
           els.chevron1.setAttribute('d', 'M 152 62 L 160 70 L 168 62');
           els.chevron2.setAttribute('d', 'M 152 84 L 160 92 L 168 84');
           els.chevron3.setAttribute('d', 'M 152 106 L 160 114 L 168 106');
-          els.chevron1.setAttribute('class', 'chevron-active-1');
-          els.chevron2.setAttribute('class', 'chevron-active-2');
-          els.chevron3.setAttribute('class', 'chevron-active-3');
+          setSvgAnimClass(els.chevron1, 'chevron-active-1');
+          setSvgAnimClass(els.chevron2, 'chevron-active-2');
+          setSvgAnimClass(els.chevron3, 'chevron-active-3');
         } else if (isClosing) {
           els.chevronsGroup.setAttribute('opacity', '1');
           els.chevron1.setAttribute('d', 'M 152 70 L 160 62 L 168 70');
           els.chevron2.setAttribute('d', 'M 152 92 L 160 84 L 168 92');
           els.chevron3.setAttribute('d', 'M 152 114 L 160 106 L 168 114');
-          els.chevron1.setAttribute('class', 'chevron-rev-1');
-          els.chevron2.setAttribute('class', 'chevron-rev-2');
-          els.chevron3.setAttribute('class', 'chevron-rev-3');
+          setSvgAnimClass(els.chevron1, 'chevron-rev-1');
+          setSvgAnimClass(els.chevron2, 'chevron-rev-2');
+          setSvgAnimClass(els.chevron3, 'chevron-rev-3');
         } else {
           els.chevronsGroup.setAttribute('opacity', '0.12');
-          els.chevron1.setAttribute('class', ''); els.chevron2.setAttribute('class', ''); els.chevron3.setAttribute('class', '');
+          setSvgAnimClass(els.chevron1, ''); setSvgAnimClass(els.chevron2, ''); setSvgAnimClass(els.chevron3, '');
         }
 
         if (isOpening || isClosing) {
           els.leftMotorRing.setAttribute('opacity', '0.9'); els.rightMotorRing.setAttribute('opacity', '0.9');
-          els.leftMotorRing.setAttribute('class', isOpening ? 'motor-spin' : 'motor-spin-rev');
-          els.rightMotorRing.setAttribute('class', isOpening ? 'motor-spin-rev' : 'motor-spin');
-          els.centerFlowLine.setAttribute('class', isOpening ? 'text-green-500/60 dash-flow' : 'text-amber-500/60 dash-flow-rev');
-          els.safetyBeamLine.setAttribute('stroke', '#F59E0B'); els.safetyBeamLine.setAttribute('class', 'beam-active');
+          setSvgAnimClass(els.leftMotorRing, isOpening ? 'motor-spin' : 'motor-spin-rev');
+          setSvgAnimClass(els.rightMotorRing, isOpening ? 'motor-spin-rev' : 'motor-spin');
+          setSvgAnimClass(els.centerFlowLine, isOpening ? 'text-green-500/60 dash-flow' : 'text-amber-500/60 dash-flow-rev');
+          els.safetyBeamLine.setAttribute('stroke', '#F59E0B'); setSvgAnimClass(els.safetyBeamLine, 'beam-active');
           els.leftBeacon.setAttribute('fill', '#F59E0B'); els.rightBeacon.setAttribute('fill', '#F59E0B');
-          els.leftBeacon.setAttribute('class', 'beacon-active'); els.rightBeacon.setAttribute('class', 'beacon-active');
+          setSvgAnimClass(els.leftBeacon, 'beacon-active'); setSvgAnimClass(els.rightBeacon, 'beacon-active');
           els.progressShimmer.classList.remove('hidden');
         } else {
           els.leftMotorRing.setAttribute('opacity', '0.2'); els.rightMotorRing.setAttribute('opacity', '0.2');
-          els.leftMotorRing.setAttribute('class', ''); els.rightMotorRing.setAttribute('class', '');
-          els.centerFlowLine.setAttribute('class', 'text-gray-300 dark:text-gray-700');
-          els.safetyBeamLine.setAttribute('stroke', 'currentColor'); els.safetyBeamLine.setAttribute('class', 'text-gray-300 dark:text-gray-600');
+          setSvgAnimClass(els.leftMotorRing, ''); setSvgAnimClass(els.rightMotorRing, '');
+          setSvgAnimClass(els.centerFlowLine, 'text-gray-300 dark:text-gray-700');
+          els.safetyBeamLine.setAttribute('stroke', 'currentColor'); setSvgAnimClass(els.safetyBeamLine, 'text-gray-300 dark:text-gray-600');
           const beaconColor = gateState === 'open' ? '#22C55E' : gateState === 'stopped' ? '#F97316' : '#3B82F6';
           els.leftBeacon.setAttribute('fill', beaconColor); els.rightBeacon.setAttribute('fill', beaconColor);
-          els.leftBeacon.setAttribute('class', ''); els.rightBeacon.setAttribute('class', '');
+          setSvgAnimClass(els.leftBeacon, ''); setSvgAnimClass(els.rightBeacon, '');
           els.progressShimmer.classList.add('hidden');
         }
       }
@@ -673,10 +705,20 @@
         lastTimestamp = null;
       }
 
-      function setOfflineState() {
+      function applyOfflineState() {
+        offlineTimer = null;
         isOnline = false;
         stopAnimation();
         render();
+      }
+
+      function scheduleOfflineState() {
+        if (offlineTimer) return;
+        offlineTimer = setTimeout(applyOfflineState, OFFLINE_GRACE_MS);
+      }
+
+      function cancelOfflineState() {
+        if (offlineTimer) { clearTimeout(offlineTimer); offlineTimer = null; }
       }
 
       function stepAnimation(timestamp) {
@@ -708,7 +750,12 @@
       }
 
       function publishCmd(payload) {
-        if (mqttClient && mqttClient.connected) mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
+        if (!mqttClient || !mqttClient.connected) {
+          showToast('Broker disconnected — command not sent');
+          return false;
+        }
+        mqttClient.publish(BROKER_CFG.cmdTopic, payload, { qos: 1 });
+        return true;
       }
 
       function connectMqtt() {
@@ -720,26 +767,56 @@
           username: BROKER_CFG.username,
           password: savedPass,
           reconnectPeriod: 4000,
+          keepalive: 60,
+          connectTimeout: 10000,
           clean: true,
         });
 
         mqttClient.on('connect', () => {
+          cancelOfflineState();
           mqttClient.subscribe(BROKER_CFG.statusTopic, { qos: 1 });
+          if (authAttemptPending) {
+            authAttemptPending = false;
+            localStorage.setItem(AUTH_STORAGE_KEY, savedPass);
+            els.authError.classList.add('hidden');
+            els.authModal.classList.add('hidden');
+          }
           render();
         });
-        mqttClient.on('close', setOfflineState);
-        mqttClient.on('offline', setOfflineState);
-        mqttClient.on('error', setOfflineState);
+
+        mqttClient.on('close', () => {
+          if (authAttemptPending) {
+            authAttemptPending = false;
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            savedPass = '';
+            els.authError.classList.remove('hidden');
+            els.authModal.classList.remove('hidden');
+          }
+          scheduleOfflineState();
+        });
+
+        mqttClient.on('offline', scheduleOfflineState);
+        mqttClient.on('error', () => {
+          if (authAttemptPending) {
+            authAttemptPending = false;
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            savedPass = '';
+            els.authError.classList.remove('hidden');
+            els.authModal.classList.remove('hidden');
+          }
+          scheduleOfflineState();
+        });
 
         mqttClient.on('message', (topic, message) => {
           if (topic !== BROKER_CFG.statusTopic) return;
           try {
             const d = JSON.parse(message.toString());
             if ((d.state || '').toUpperCase() === 'OFFLINE' || d.wifi === 'disconnected') {
-              setOfflineState();
+              scheduleOfflineState();
               return;
             }
 
+            cancelOfflineState();
             lastDeviceHeartbeat = Date.now();
             isOnline = true;
             if (typeof d.dogSafety === 'boolean') dogSafety = d.dogSafety;
@@ -769,11 +846,11 @@
 
       setInterval(() => {
         if (isOnline && Date.now() - lastDeviceHeartbeat > HEARTBEAT_TIMEOUT_MS) {
-          setOfflineState();
+          scheduleOfflineState();
         }
-      }, 1000);
+      }, 1500);
 
-      window.addEventListener('offline', setOfflineState);
+      window.addEventListener('offline', scheduleOfflineState);
       window.addEventListener('online', () => {
         if (savedPass) connectMqtt();
       });
@@ -789,10 +866,22 @@
         const val = els.authPasswordInput.value.trim();
         if (!val) { els.authError.classList.remove('hidden'); return; }
         savedPass = val;
-        localStorage.setItem(AUTH_STORAGE_KEY, savedPass);
+        authAttemptPending = true;
         els.authError.classList.add('hidden');
         els.authModal.classList.add('hidden');
         connectMqtt();
+      });
+
+      els.resetAuthBtn.addEventListener('click', () => {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+        savedPass = '';
+        authAttemptPending = false;
+        if (mqttClient) { mqttClient.end(true); mqttClient = null; }
+        applyOfflineState();
+        closeSettingsModal();
+        els.authPasswordInput.value = '';
+        els.authError.classList.add('hidden');
+        els.authModal.classList.remove('hidden');
       });
 
       function openConfirmModal() {
@@ -810,8 +899,9 @@
       els.btnStop.addEventListener('click', () => publishCmd('stop'));
 
       els.dogSafetyToggle.addEventListener('click', () => {
-        dogSafety = !dogSafety;
-        publishCmd(dogSafety ? 'dog_safety:on' : 'dog_safety:off');
+        const nextDogSafety = !dogSafety;
+        if (!publishCmd(nextDogSafety ? 'dog_safety:on' : 'dog_safety:off')) return;
+        dogSafety = nextDogSafety;
         render();
       });
 
